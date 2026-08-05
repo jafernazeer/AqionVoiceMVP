@@ -1,6 +1,77 @@
 export type Panel = 'overview' | 'calls' | 'leads' | 'meetings' | 'emails' | 'test_agent'
 export type Period = 'today' | 'week' | 'month' | 'quarter' | 'year'
 
+export interface Conversation {
+  id: string
+  leadName: string
+  phone: string
+  channel: 'voice' | 'whatsapp'
+  status: 'open' | 'resolved' | 'assigned'
+  unread: number
+  lastAt: string
+  lastMessage: string
+  assignedTo?: string
+}
+
+export interface WAContact {
+  id: string
+  name: string
+  phone: string
+  labels: string[]
+  country: string
+  language: string
+  lastSeen: string
+  group?: string
+  customFields: Record<string, string>
+}
+
+export interface WAMessage {
+  id: string
+  direction: 'inbound' | 'outbound'
+  content: string
+  timestamp: string
+  status: 'sent' | 'delivered' | 'read'
+  type: 'text' | 'document'
+  sender?: string
+}
+
+export interface WACampaign {
+  id: string
+  name: string
+  status: 'draft' | 'scheduled' | 'running' | 'completed' | 'paused' | 'failed'
+  template: string
+  createdAt: string
+  recipientCount: number
+  scheduledAt?: string
+  sent: number
+  delivered: number
+  read: number
+  failed: number
+}
+
+export interface WATemplate {
+  id: string
+  name: string
+  category: 'MARKETING' | 'UTILITY' | 'AUTHENTICATION'
+  status: 'APPROVED' | 'PENDING' | 'REJECTED'
+  language: string
+  header?: string
+  body: string
+  footer?: string
+  buttons?: string[]
+  lastUsed?: string
+}
+
+export interface WABotReply {
+  id: string
+  name: string
+  trigger: string
+  response: string
+  type: 'simple' | 'media' | 'interactive' | 'template'
+  isActive: boolean
+  matchCount: number
+}
+
 export interface Lead {
   id: string
   uid: string

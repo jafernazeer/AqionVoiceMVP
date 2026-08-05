@@ -61,7 +61,7 @@ export default function SettingsPanel() {
   ]
 
   const integrations = [
-    { name: 'VAPI.ai', desc: 'Voice AI calls infrastructure', icon: '🎙️', status: 'connected', color: C.acc },
+    { name: 'Aqion Voice Runtime', desc: 'Voice AI call orchestration', icon: '🎙️', status: 'connected', color: C.acc },
     { name: 'WhatsApp Business API', desc: 'Meta Cloud API — UAE number', icon: '💬', status: 'connected', color: C.acc },
     { name: 'Cal.com', desc: 'Appointment scheduling', icon: '📅', status: 'connected', color: C.acc },
     { name: 'Twilio SIP', desc: 'SIP trunk for PSTN bridging', icon: '📞', status: 'connected', color: C.acc },

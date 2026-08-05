@@ -1,15 +1,19 @@
 import { useState, useEffect, useRef } from 'react'
-import Vapi from '@vapi-ai/web'
 import { useColors, useTheme } from '../theme'
-
-const VAPI_PUBLIC_KEY = '6dbefa7a-7a06-416f-a207-4702d564c97f'
-const VAPI_ASSISTANT_ID = 'e2eaf5e0-2335-475d-b915-a2261fa0d197'
 
 interface ScriptTurn {
   speaker: 'agent' | 'customer'
   text: string
   time: string
 }
+
+const demoScript: Omit<ScriptTurn, 'time'>[] = [
+  { speaker: 'agent', text: 'Hello, this is Aqion Voice Agent. How can I help you today?' },
+  { speaker: 'customer', text: 'I want to understand how your voice AI handles inbound leads.' },
+  { speaker: 'agent', text: 'I can qualify the caller, capture contact details, summarize the request, and route the lead to your team.' },
+  { speaker: 'customer', text: 'Can it support Arabic and English for UAE customers?' },
+  { speaker: 'agent', text: 'Yes. Aqion Voice Agent is designed for bilingual customer journeys and UAE-ready workflow handoff.' },
+]
 
 export default function TestAgentPanel() {
   const C = useColors()
@@ -19,80 +23,19 @@ export default function TestAgentPanel() {
   const [connecting, setConnecting] = useState(false)
   const [isMuted, setIsMuted] = useState(false)
   const [seconds, setSeconds] = useState(0)
-  const [callStatus, setCallStatus] = useState('Ready to connect with Sameer')
+  const [callStatus, setCallStatus] = useState('Ready to connect with Aqion Voice Agent')
   const [isSpeechActive, setIsSpeechActive] = useState(false)
   const [volumeLevel, setVolumeLevel] = useState(0)
   const [transcript, setTranscript] = useState<ScriptTurn[]>([])
 
-  const vapiRef = useRef<Vapi | null>(null)
+  const demoTimersRef = useRef<ReturnType<typeof setTimeout>[]>([])
 
-  // Initialize Vapi SDK Instance & Attach Event Listeners
-  useEffect(() => {
-    try {
-      const vapi = new Vapi(VAPI_PUBLIC_KEY)
-      vapiRef.current = vapi
+  const clearDemoTimers = () => {
+    demoTimersRef.current.forEach(timer => clearTimeout(timer))
+    demoTimersRef.current = []
+  }
 
-      vapi.on('call-start', () => {
-        setIsCalling(true)
-        setConnecting(false)
-        setCallStatus('Call connected with Sameer')
-      })
-
-      vapi.on('call-end', () => {
-        setIsCalling(false)
-        setConnecting(false)
-        setIsSpeechActive(false)
-        setCallStatus('Call ended — Ready to connect')
-      })
-
-      vapi.on('speech-start', () => {
-        setIsSpeechActive(true)
-        setCallStatus('Sameer is speaking...')
-      })
-
-      vapi.on('speech-end', () => {
-        setIsSpeechActive(false)
-        setCallStatus('Listening to caller...')
-      })
-
-      vapi.on('volume-level', (vol: number) => {
-        setVolumeLevel(vol)
-      })
-
-      vapi.on('message', (message: any) => {
-        if (message.type === 'transcript') {
-          const isFinal = message.transcriptType === 'final'
-          const role = message.role === 'assistant' ? 'agent' : 'customer'
-          const text = message.transcript
-
-          if (text && text.trim() && isFinal) {
-            const now = new Date()
-            const timeStr = `${now.getMinutes()}:${now.getSeconds() < 10 ? '0' : ''}${now.getSeconds()}`
-            setTranscript(prev => {
-              const last = prev[prev.length - 1]
-              if (last && last.speaker === role && last.text === text) return prev
-              return [...prev, { speaker: role, text, time: timeStr }]
-            })
-          }
-        }
-      })
-
-      vapi.on('error', (err: any) => {
-        console.error('Vapi Web SDK Error:', err)
-        setConnecting(false)
-        setIsCalling(false)
-        setCallStatus('Call error / Disconnected')
-      })
-    } catch (e) {
-      console.error('Failed to initialize Vapi instance', e)
-    }
-
-    return () => {
-      if (vapiRef.current) {
-        vapiRef.current.stop()
-      }
-    }
-  }, [])
+  useEffect(() => clearDemoTimers, [])
 
   // Call Timer Effect
   useEffect(() => {
@@ -114,30 +57,53 @@ export default function TestAgentPanel() {
   }
 
   const handleToggleCall = async () => {
-    if (!vapiRef.current) return
-
     if (isCalling || connecting) {
-      vapiRef.current.stop()
+      clearDemoTimers()
       setIsCalling(false)
       setConnecting(false)
+      setIsSpeechActive(false)
+      setVolumeLevel(0)
+      setCallStatus('Call ended - Ready to connect')
     } else {
       setConnecting(true)
-      setCallStatus('Connecting to Sameer...')
-      try {
-        await vapiRef.current.start(VAPI_ASSISTANT_ID)
-      } catch (err) {
-        console.error('Error starting Vapi call:', err)
+      setTranscript([])
+      setCallStatus('Connecting to Aqion Voice Agent...')
+      clearDemoTimers()
+
+      const startTimer = setTimeout(() => {
+        setIsCalling(true)
         setConnecting(false)
-        setCallStatus('Failed to start call')
-      }
+        setCallStatus('Call connected with Aqion Voice Agent')
+
+        demoScript.forEach((turn, index) => {
+          const turnTimer = setTimeout(() => {
+            const now = new Date()
+            const timeStr = `${now.getMinutes()}:${now.getSeconds() < 10 ? '0' : ''}${now.getSeconds()}`
+            setTranscript(prev => [...prev, { ...turn, time: timeStr }])
+            setIsSpeechActive(turn.speaker === 'agent')
+            setVolumeLevel(turn.speaker === 'agent' ? 0.7 : 0.35)
+            setCallStatus(turn.speaker === 'agent' ? 'Aqion Voice Agent is speaking...' : 'Listening to caller...')
+          }, index * 1800)
+          demoTimersRef.current.push(turnTimer)
+        })
+
+        const idleTimer = setTimeout(() => {
+          setIsSpeechActive(false)
+          setVolumeLevel(0.15)
+          setCallStatus('Listening to caller...')
+        }, demoScript.length * 1800)
+        demoTimersRef.current.push(idleTimer)
+      }, 900)
+
+      demoTimersRef.current.push(startTimer)
     }
   }
 
   const handleToggleMute = () => {
-    if (!vapiRef.current) return
+    if (!isCalling) return
     const nextMute = !isMuted
     setIsMuted(nextMute)
-    vapiRef.current.setMuted(nextMute)
+    setCallStatus(nextMute ? 'Microphone muted' : 'Listening to caller...')
   }
 
   const cardStyle = {
@@ -153,13 +119,13 @@ export default function TestAgentPanel() {
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
         <div>
           <h2 style={{ fontSize: 18, fontWeight: 700, color: C.txt, margin: 0, letterSpacing: '-0.3px' }}>Voice Agent Test Studio</h2>
-          <p style={{ fontSize: 12, color: C.txt3, margin: '2px 0 0 0' }}>Live Vapi Web SDK integration for assistant <strong>Sameer</strong></p>
+          <p style={{ fontSize: 12, color: C.txt3, margin: '2px 0 0 0' }}>Interactive test console for <strong>Aqion Voice Agent</strong></p>
         </div>
 
         <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '6px 14px', background: isCalling ? 'rgba(0,229,160,0.12)' : 'rgba(59, 48, 152, 0.1)', border: `1px solid ${isCalling ? 'rgba(0,229,160,0.3)' : 'rgba(167, 139, 250, 0.3)'}`, borderRadius: 20 }}>
           <div style={{ width: 6, height: 6, borderRadius: '50%', background: isCalling ? '#00e5a0' : '#a78bfa' }} />
           <span style={{ fontSize: 11, fontWeight: 700, color: isCalling ? C.acc : '#a78bfa', letterSpacing: '0.4px' }}>
-            {isCalling ? 'VAPI SAMEER LIVE' : 'VAPI READY · ID: e2ea...d197'}
+            {isCalling ? 'AQION VOICE AGENT LIVE' : 'AQION VOICE AGENT READY'}
           </span>
         </div>
       </div>
@@ -167,12 +133,12 @@ export default function TestAgentPanel() {
       {/* 3-Panel Studio Grid Layout */}
       <div style={{ display: 'grid', gridTemplateColumns: '320px 370px 1fr', gap: 20, alignItems: 'start' }}>
         
-        {/* PANEL 1: VOICE AGENT & VAPI CONFIGURATION */}
+        {/* PANEL 1: VOICE AGENT CONFIGURATION */}
         <div style={{ ...cardStyle, padding: '20px', display: 'flex', flexDirection: 'column', gap: 16 }}>
           <div style={{ borderBottom: `1px solid ${C.bdr}`, paddingBottom: 12 }}>
-            <div style={{ fontSize: 10, fontWeight: 700, color: C.acc, letterSpacing: '0.6px', textTransform: 'uppercase' }}>VAPI AGENT PROFILE</div>
-            <h3 style={{ fontSize: 17, fontWeight: 800, color: C.txt, margin: '2px 0 0 0' }}>Sameer</h3>
-            <p style={{ fontSize: 11, color: C.txt3, margin: '2px 0 0 0' }}>Org ID: e63becc1-e0c5-454c-b1b0-14ad35d04690</p>
+            <div style={{ fontSize: 10, fontWeight: 700, color: C.acc, letterSpacing: '0.6px', textTransform: 'uppercase' }}>VOICE AGENT PROFILE</div>
+            <h3 style={{ fontSize: 17, fontWeight: 800, color: C.txt, margin: '2px 0 0 0' }}>Aqion Voice Agent</h3>
+            <p style={{ fontSize: 11, color: C.txt3, margin: '2px 0 0 0' }}>Bilingual UAE-ready lead intake assistant</p>
           </div>
 
           <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
@@ -204,19 +170,19 @@ export default function TestAgentPanel() {
             </div>
           </div>
 
-          {/* Vapi Keys Specs */}
+          {/* Runtime Specs */}
           <div style={{ borderTop: `1px solid ${C.bdr}`, paddingTop: 12, display: 'flex', flexDirection: 'column', gap: 8, fontSize: 11 }}>
             <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-              <span style={{ color: C.txt3 }}>SDK Status:</span>
-              <span style={{ fontWeight: 600, color: C.acc }}>Vapi Web SDK Connected</span>
+              <span style={{ color: C.txt3 }}>Console Status:</span>
+              <span style={{ fontWeight: 600, color: C.acc }}>Local Test Mode</span>
             </div>
             <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-              <span style={{ color: C.txt3 }}>Public Key:</span>
-              <span style={{ fontWeight: 600, color: C.txt, fontFamily: 'monospace' }}>6dbe...c97f</span>
+              <span style={{ color: C.txt3 }}>Agent Name:</span>
+              <span style={{ fontWeight: 600, color: C.txt }}>Aqion Voice Agent</span>
             </div>
             <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-              <span style={{ color: C.txt3 }}>Assistant ID:</span>
-              <span style={{ fontWeight: 600, color: C.txt, fontFamily: 'monospace' }}>e2ea...d197</span>
+              <span style={{ color: C.txt3 }}>Workflow:</span>
+              <span style={{ fontWeight: 600, color: C.txt }}>Lead Intake Demo</span>
             </div>
           </div>
         </div>
@@ -250,7 +216,7 @@ export default function TestAgentPanel() {
               </div>
               <div style={{ lineHeight: 1.2 }}>
                 <div style={{ fontSize: 14, fontWeight: 700, color: '#ffffff', letterSpacing: '-0.2px' }}>Aqion Voice</div>
-                <div style={{ fontSize: 9, color: '#6b7280', letterSpacing: '0.6px', fontWeight: 600, marginTop: 1 }}>SAMEER · VAPI AGENT</div>
+                <div style={{ fontSize: 9, color: '#6b7280', letterSpacing: '0.6px', fontWeight: 600, marginTop: 1 }}>AQION VOICE AGENT</div>
               </div>
             </div>
 
@@ -264,7 +230,7 @@ export default function TestAgentPanel() {
             }}>
               <div style={{ width: 6, height: 6, borderRadius: '50%', background: isCalling ? '#00e5a0' : connecting ? '#eab308' : '#a78bfa' }} />
               <span style={{ fontSize: 9, color: isCalling ? '#00e5a0' : connecting ? '#eab308' : '#a78bfa', fontWeight: 700, letterSpacing: '0.6px' }}>
-                {isCalling ? 'SAMEER LIVE' : connecting ? 'CONNECTING...' : '• READY'}
+                {isCalling ? 'AGENT LIVE' : connecting ? 'CONNECTING...' : 'READY'}
               </span>
             </div>
           </div>
@@ -300,7 +266,7 @@ export default function TestAgentPanel() {
                   color: '#ffffff', fontWeight: 700, fontSize: 22,
                   transition: 'all 0.3s',
                 }}>
-                  {isCalling ? (isSpeechActive ? '🗣️' : '🎙️') : 'S'}
+                  {isCalling ? (isSpeechActive ? '🗣️' : '🎙️') : 'A'}
                 </div>
               </div>
             </div>
@@ -308,7 +274,7 @@ export default function TestAgentPanel() {
             {/* Subtitle & Timer */}
             <div style={{ textAlign: 'center' }}>
               <div style={{ fontSize: 9, fontWeight: 700, color: '#6b7280', letterSpacing: '1px', textTransform: 'uppercase' }}>
-                VAPI VOICE WORKFLOW
+                AQION VOICE WORKFLOW
               </div>
               <div style={{ fontSize: 28, fontWeight: 700, color: '#ffffff', margin: '3px 0', fontFamily: 'monospace', letterSpacing: '2px' }}>
                 {formatTimer(seconds)}
@@ -340,7 +306,7 @@ export default function TestAgentPanel() {
                 transition: 'all 0.2s',
               }}
             >
-              {connecting ? '⏳ Connecting to Sameer...' : isCalling ? '■ End call' : '▶ Start call with Sameer'}
+              {connecting ? '⏳ Connecting to Aqion Voice Agent...' : isCalling ? '■ End call' : '▶ Start call'}
             </button>
 
             {/* 3 Circular Action Buttons */}
@@ -401,17 +367,17 @@ export default function TestAgentPanel() {
           </div>
         </div>
 
-        {/* PANEL 3: REAL-TIME VAPI TRANSCRIPT & PIPELINE LOGS */}
+        {/* PANEL 3: REAL-TIME TRANSCRIPT & PIPELINE LOGS */}
         <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
           {/* Live Transcript Monitor */}
           <div style={{ ...cardStyle, padding: '20px 24px', minHeight: 400, display: 'flex', flexDirection: 'column', gap: 14 }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: `1px solid ${C.bdr}`, paddingBottom: 12 }}>
               <div>
-                <h3 style={{ fontSize: 16, fontWeight: 700, color: C.txt, margin: 0 }}>Vapi Live Call Transcript</h3>
-                <p style={{ fontSize: 11, color: C.txt3, margin: '2px 0 0 0' }}>Real-time dialogue turns streamed directly from Sameer</p>
+                <h3 style={{ fontSize: 16, fontWeight: 700, color: C.txt, margin: 0 }}>Live Call Transcript</h3>
+                <p style={{ fontSize: 11, color: C.txt3, margin: '2px 0 0 0' }}>Real-time dialogue turns from Aqion Voice Agent</p>
               </div>
               <span style={{ fontSize: 11, fontWeight: 600, color: isCalling ? C.acc : C.txt3, background: isCalling ? `${C.acc}15` : C.cardH, padding: '4px 12px', borderRadius: 12 }}>
-                {isCalling ? '● Live Vapi Connection' : 'Idle / Ready'}
+                {isCalling ? '● Live Test Session' : 'Idle / Ready'}
               </span>
             </div>
 
@@ -420,9 +386,9 @@ export default function TestAgentPanel() {
                 <div style={{ width: 48, height: 48, borderRadius: '50%', background: `${C.acc}15`, display: 'flex', alignItems: 'center', justifyContent: 'center', color: C.acc, fontSize: 22 }}>
                   📞
                 </div>
-                <div style={{ fontSize: 14, fontWeight: 600, color: C.txt2 }}>Click "Start call with Sameer" on the phone console</div>
+                <div style={{ fontSize: 14, fontWeight: 600, color: C.txt2 }}>Click "Start call with Aqion Voice Agent" on the phone console</div>
                 <div style={{ fontSize: 12, maxWidth: 360, color: C.txt3 }}>
-                  Connect your microphone to speak with Sameer live. Transcripts will stream turn-by-turn in real time.
+                  Use the phone console to run a local voice-agent test session. Transcripts will appear turn-by-turn in real time.
                 </div>
               </div>
             )}
@@ -441,7 +407,7 @@ export default function TestAgentPanel() {
                     >
                       <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 3 }}>
                         <span style={{ fontSize: 11, fontWeight: 700, color: isAgent ? C.acc : C.blu }}>
-                          {isAgent ? 'Sameer (Vapi AI Agent)' : 'You (Caller)'}
+                          {isAgent ? 'Aqion Voice Agent' : 'You (Caller)'}
                         </span>
                         <span style={{ fontSize: 10, color: C.txt3 }}>{t.time}</span>
                       </div>
@@ -462,19 +428,19 @@ export default function TestAgentPanel() {
 
           {/* Engine Specs Bar */}
           <div style={{ ...cardStyle, padding: '16px 20px', display: 'flex', flexDirection: 'column', gap: 8 }}>
-            <span style={{ fontSize: 11, fontWeight: 700, color: C.txt3, textTransform: 'uppercase', letterSpacing: '0.6px' }}>Vapi Assistant Integration Specs</span>
+            <span style={{ fontSize: 11, fontWeight: 700, color: C.txt3, textTransform: 'uppercase', letterSpacing: '0.6px' }}>Voice Agent Test Specs</span>
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 10, fontSize: 12 }}>
               <div style={{ background: C.cardH, border: `1px solid ${C.bdr}`, borderRadius: 8, padding: 10 }}>
-                <span style={{ fontSize: 10, color: C.txt3, display: 'block' }}>Assistant Name</span>
-                <span style={{ fontWeight: 700, color: C.acc }}>Sameer</span>
+                <span style={{ fontSize: 10, color: C.txt3, display: 'block' }}>Agent Name</span>
+                <span style={{ fontWeight: 700, color: C.acc }}>Aqion Voice Agent</span>
               </div>
               <div style={{ background: C.cardH, border: `1px solid ${C.bdr}`, borderRadius: 8, padding: 10 }}>
-                <span style={{ fontSize: 10, color: C.txt3, display: 'block' }}>Public API Key</span>
-                <span style={{ fontWeight: 700, color: C.blu }}>6dbe...c97f</span>
+                <span style={{ fontSize: 10, color: C.txt3, display: 'block' }}>Test Mode</span>
+                <span style={{ fontWeight: 700, color: C.blu }}>Local Demo</span>
               </div>
               <div style={{ background: C.cardH, border: `1px solid ${C.bdr}`, borderRadius: 8, padding: 10 }}>
-                <span style={{ fontSize: 10, color: C.txt3, display: 'block' }}>Assistant ID</span>
-                <span style={{ fontWeight: 700, color: C.pur }}>e2ea...d197</span>
+                <span style={{ fontSize: 10, color: C.txt3, display: 'block' }}>Scenario</span>
+                <span style={{ fontWeight: 700, color: C.pur }}>Lead Intake</span>
               </div>
             </div>
           </div>

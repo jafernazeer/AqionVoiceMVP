@@ -1,4 +1,19 @@
-import type { Lead, CallLog, Meeting, DashboardMetrics, AnalyticsPoint, FunnelPoint, EmailRecipient, EmailNotificationSettings } from '../types'
+import type {
+  Lead,
+  CallLog,
+  Meeting,
+  DashboardMetrics,
+  AnalyticsPoint,
+  FunnelPoint,
+  EmailRecipient,
+  EmailNotificationSettings,
+  Conversation,
+  WAContact,
+  WAMessage,
+  WACampaign,
+  WATemplate,
+  WABotReply,
+} from '../types'
 
 export const metrics: DashboardMetrics = {
   totalCalls: 3291,
@@ -144,3 +159,192 @@ export const defaultEmailSettings: EmailNotificationSettings = {
   sendHotLeadInstantAlert: true,
   dailyReportTime: '18:00 GST',
 }
+
+export const conversations: Conversation[] = [
+  {
+    id: 'conv_001',
+    leadName: 'Omar Al-Fayed',
+    phone: '+971 50 123 4567',
+    channel: 'whatsapp',
+    status: 'open',
+    unread: 2,
+    lastAt: '2m',
+    lastMessage: 'Can you send the DHA compliance overview before our demo?',
+    assignedTo: 'Solutions',
+  },
+  {
+    id: 'conv_002',
+    leadName: 'Sara Al-Rashid',
+    phone: '+971 55 234 5678',
+    channel: 'voice',
+    status: 'assigned',
+    unread: 0,
+    lastAt: '18m',
+    lastMessage: 'Requested off-plan buyer qualification workflow.',
+    assignedTo: 'Sales Ops',
+  },
+  {
+    id: 'conv_003',
+    leadName: 'Ahmed Hassan',
+    phone: '+966 50 345 6789',
+    channel: 'whatsapp',
+    status: 'resolved',
+    unread: 0,
+    lastAt: '1h',
+    lastMessage: 'تم تأكيد موعد العرض الفني لفريق المستشفيات.',
+  },
+]
+
+export const waContacts: WAContact[] = [
+  {
+    id: 'wa_001',
+    name: 'Omar Al-Fayed',
+    phone: '+971 50 123 4567',
+    labels: ['Hot Lead', 'Clinic'],
+    country: 'UAE',
+    language: 'Gulf Arabic',
+    lastSeen: 'Online now',
+    group: 'Healthcare',
+    customFields: { company: 'Al-Fayed Clinics', lead_score: '88' },
+  },
+  {
+    id: 'wa_002',
+    name: 'Sara Al-Rashid',
+    phone: '+971 55 234 5678',
+    labels: ['Real Estate', 'VIP'],
+    country: 'UAE',
+    language: 'English',
+    lastSeen: '18 min ago',
+    group: 'Real Estate',
+    customFields: { company: 'Rashid Realty', agents: '100+' },
+  },
+  {
+    id: 'wa_003',
+    name: 'Ahmed Hassan',
+    phone: '+966 50 345 6789',
+    labels: ['Enterprise', 'Saudi'],
+    country: 'Saudi Arabia',
+    language: 'Saudi Arabic',
+    lastSeen: '1 hour ago',
+    group: 'Healthcare',
+    customFields: { company: 'Saudi Med Group', branches: '6' },
+  },
+]
+
+export const waChatHistory: Record<string, WAMessage[]> = {
+  wa_001: [
+    { id: 'wa_msg_001', direction: 'inbound', content: 'السلام عليكم، هل النظام يدعم حجز مواعيد العيادات؟', timestamp: '09:10', status: 'read', type: 'text' },
+    { id: 'wa_msg_002', direction: 'outbound', content: 'وعليكم السلام. نعم، يدعم أقيون فويس حجز المواعيد، تأكيد البيانات، وإرسال ملخص آمن لفريقكم.', timestamp: '09:11', status: 'read', type: 'text', sender: 'Aqion AI' },
+    { id: 'wa_msg_003', direction: 'inbound', content: 'Can you send the DHA compliance overview before our demo?', timestamp: '09:14', status: 'delivered', type: 'text' },
+  ],
+  wa_002: [
+    { id: 'wa_msg_004', direction: 'inbound', content: 'We need buyer qualification for off-plan leads.', timestamp: '14:30', status: 'read', type: 'text' },
+    { id: 'wa_msg_005', direction: 'outbound', content: 'The workflow can qualify budget, location, project interest, and booking intent before routing to your agents.', timestamp: '14:32', status: 'delivered', type: 'text', sender: 'Aqion AI' },
+  ],
+  wa_003: [
+    { id: 'wa_msg_006', direction: 'outbound', content: 'AqionVox_MVP_Implementation.pdf', timestamp: '10:05', status: 'read', type: 'document', sender: 'Solutions' },
+    { id: 'wa_msg_007', direction: 'inbound', content: 'تم الاستلام، نحتاج مراجعة الربط مع أنظمة المستشفى.', timestamp: '10:08', status: 'read', type: 'text' },
+  ],
+}
+
+export const waCampaigns: WACampaign[] = [
+  {
+    id: 'camp_001',
+    name: 'Healthcare Demo Follow-up',
+    status: 'running',
+    template: 'clinic_demo_followup',
+    createdAt: 'Mar 3, 2026',
+    recipientCount: 420,
+    sent: 318,
+    delivered: 309,
+    read: 214,
+    failed: 9,
+  },
+  {
+    id: 'camp_002',
+    name: 'Real Estate Concierge Launch',
+    status: 'scheduled',
+    template: 'real_estate_voice_intro',
+    createdAt: 'Mar 4, 2026',
+    scheduledAt: 'Mar 8, 2026 09:00 GST',
+    recipientCount: 860,
+    sent: 0,
+    delivered: 0,
+    read: 0,
+    failed: 0,
+  },
+  {
+    id: 'camp_003',
+    name: 'Enterprise Summary Pack',
+    status: 'completed',
+    template: 'enterprise_summary_pack',
+    createdAt: 'Mar 1, 2026',
+    recipientCount: 125,
+    sent: 125,
+    delivered: 122,
+    read: 91,
+    failed: 3,
+  },
+]
+
+export const waTemplates: WATemplate[] = [
+  {
+    id: 'tpl_001',
+    name: 'clinic_demo_followup',
+    category: 'UTILITY',
+    status: 'APPROVED',
+    language: 'Arabic / English',
+    header: 'Aqion Voice Demo',
+    body: 'Thank you for speaking with Aqion Voice. Your clinic automation demo is confirmed for {{1}}.',
+    footer: 'AqionLabs.ai',
+    buttons: ['View Demo', 'Reschedule'],
+    lastUsed: 'Today',
+  },
+  {
+    id: 'tpl_002',
+    name: 'real_estate_voice_intro',
+    category: 'MARKETING',
+    status: 'PENDING',
+    language: 'English',
+    body: 'Qualify buyer inquiries instantly with a bilingual AI voice concierge for your real estate team.',
+    buttons: ['Book Call'],
+  },
+  {
+    id: 'tpl_003',
+    name: 'otp_verification',
+    category: 'AUTHENTICATION',
+    status: 'APPROVED',
+    language: 'English',
+    body: 'Your Aqion Voice verification code is {{1}}. This code expires in 10 minutes.',
+  },
+]
+
+export const waBotReplies: WABotReply[] = [
+  {
+    id: 'bot_001',
+    name: 'Pricing Intent',
+    trigger: 'pricing|cost|package',
+    response: 'Aqion Voice packages are scoped by call volume, language, integrations, and compliance needs. I can book a short consultation to prepare the right quote.',
+    type: 'simple',
+    isActive: true,
+    matchCount: 342,
+  },
+  {
+    id: 'bot_002',
+    name: 'Demo Booking',
+    trigger: 'demo|meeting|call',
+    response: 'I can help schedule a product demo. Please share your preferred day, time, and business email.',
+    type: 'interactive',
+    isActive: true,
+    matchCount: 219,
+  },
+  {
+    id: 'bot_003',
+    name: 'Compliance Pack',
+    trigger: 'DHA|CBUAE|compliance|security',
+    response: 'I will send the implementation and compliance overview, then route your question to the solutions team.',
+    type: 'media',
+    isActive: false,
+    matchCount: 87,
+  },
+]

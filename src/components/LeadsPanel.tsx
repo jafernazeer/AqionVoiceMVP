@@ -183,19 +183,19 @@ export default function LeadsPanel() {
             </div>
 
             <div style={{ display: 'flex', flexDirection: 'column', gap: 10, fontSize: 13 }}>
-              <div style={{ display: 'flex', justify: 'space-between' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between' }}>
                 <span style={{ color: C.txt3 }}>Phone Number:</span>
                 <span style={{ fontWeight: 600, color: C.txt }}>{selectedLead.phone}</span>
               </div>
-              <div style={{ display: 'flex', justify: 'space-between' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between' }}>
                 <span style={{ color: C.txt3 }}>Email Address:</span>
                 <span style={{ fontWeight: 600, color: C.txt }}>{selectedLead.email}</span>
               </div>
-              <div style={{ display: 'flex', justify: 'space-between' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between' }}>
                 <span style={{ color: C.txt3 }}>Spoken Language:</span>
                 <span style={{ fontWeight: 600, color: C.txt }}>{selectedLead.language}</span>
               </div>
-              <div style={{ display: 'flex', justify: 'space-between' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between' }}>
                 <span style={{ color: C.txt3 }}>Lead Status:</span>
                 <span style={{ fontWeight: 600, color: C.acc }}>{selectedLead.status}</span>
               </div>
