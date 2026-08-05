@@ -1,19 +1,15 @@
 import { useState, useEffect, useRef } from 'react'
+import VoiceCallClient from '@vapi-ai/web'
 import { useColors, useTheme } from '../theme'
+
+const VOICE_PUBLIC_KEY = '6dbefa7a-7a06-416f-a207-4702d564c97f'
+const VOICE_ASSISTANT_ID = 'e2eaf5e0-2335-475d-b915-a2261fa0d197'
 
 interface ScriptTurn {
   speaker: 'agent' | 'customer'
   text: string
   time: string
 }
-
-const demoScript: Omit<ScriptTurn, 'time'>[] = [
-  { speaker: 'agent', text: 'Hello, this is Aqion Voice Agent. How can I help you today?' },
-  { speaker: 'customer', text: 'I want to understand how your voice AI handles inbound leads.' },
-  { speaker: 'agent', text: 'I can qualify the caller, capture contact details, summarize the request, and route the lead to your team.' },
-  { speaker: 'customer', text: 'Can it support Arabic and English for UAE customers?' },
-  { speaker: 'agent', text: 'Yes. Aqion Voice Agent is designed for bilingual customer journeys and UAE-ready workflow handoff.' },
-]
 
 export default function TestAgentPanel() {
   const C = useColors()
@@ -28,14 +24,77 @@ export default function TestAgentPanel() {
   const [volumeLevel, setVolumeLevel] = useState(0)
   const [transcript, setTranscript] = useState<ScriptTurn[]>([])
 
-  const demoTimersRef = useRef<ReturnType<typeof setTimeout>[]>([])
+  const voiceClientRef = useRef<VoiceCallClient | null>(null)
 
-  const clearDemoTimers = () => {
-    demoTimersRef.current.forEach(timer => clearTimeout(timer))
-    demoTimersRef.current = []
-  }
+  useEffect(() => {
+    try {
+      const voiceClient = new VoiceCallClient(VOICE_PUBLIC_KEY)
+      voiceClientRef.current = voiceClient
 
-  useEffect(() => clearDemoTimers, [])
+      voiceClient.on('call-start', () => {
+        setIsCalling(true)
+        setConnecting(false)
+        setCallStatus('Call connected with Aqion Voice Agent')
+      })
+
+      voiceClient.on('call-end', () => {
+        setIsCalling(false)
+        setConnecting(false)
+        setIsMuted(false)
+        setIsSpeechActive(false)
+        setVolumeLevel(0)
+        setCallStatus('Call ended - Ready to connect')
+      })
+
+      voiceClient.on('speech-start', () => {
+        setIsSpeechActive(true)
+        setCallStatus('Aqion Voice Agent is speaking...')
+      })
+
+      voiceClient.on('speech-end', () => {
+        setIsSpeechActive(false)
+        setCallStatus('Listening to caller...')
+      })
+
+      voiceClient.on('volume-level', (vol: number) => {
+        setVolumeLevel(vol)
+      })
+
+      voiceClient.on('message', (message: any) => {
+        if (message.type !== 'transcript' || message.transcriptType !== 'final') return
+
+        const text = typeof message.transcript === 'string' ? message.transcript.trim() : ''
+        if (!text) return
+
+        const role: ScriptTurn['speaker'] = message.role === 'assistant' ? 'agent' : 'customer'
+        const now = new Date()
+        const timeStr = `${now.getMinutes()}:${now.getSeconds() < 10 ? '0' : ''}${now.getSeconds()}`
+
+        setTranscript(prev => {
+          const last = prev[prev.length - 1]
+          if (last && last.speaker === role && last.text === text) return prev
+          return [...prev, { speaker: role, text, time: timeStr }]
+        })
+      })
+
+      voiceClient.on('error', (err: any) => {
+        console.error('Voice call SDK error:', err)
+        setIsCalling(false)
+        setConnecting(false)
+        setIsSpeechActive(false)
+        setVolumeLevel(0)
+        setCallStatus('Call error - Ready to retry')
+      })
+    } catch (err) {
+      console.error('Failed to initialize voice call client:', err)
+      setCallStatus('Voice agent is unavailable')
+    }
+
+    return () => {
+      voiceClientRef.current?.stop()
+      voiceClientRef.current = null
+    }
+  }, [])
 
   // Call Timer Effect
   useEffect(() => {
@@ -57,8 +116,13 @@ export default function TestAgentPanel() {
   }
 
   const handleToggleCall = async () => {
+    if (!voiceClientRef.current) {
+      setCallStatus('Voice agent is unavailable')
+      return
+    }
+
     if (isCalling || connecting) {
-      clearDemoTimers()
+      voiceClientRef.current.stop()
       setIsCalling(false)
       setConnecting(false)
       setIsSpeechActive(false)
@@ -68,34 +132,15 @@ export default function TestAgentPanel() {
       setConnecting(true)
       setTranscript([])
       setCallStatus('Connecting to Aqion Voice Agent...')
-      clearDemoTimers()
 
-      const startTimer = setTimeout(() => {
-        setIsCalling(true)
+      try {
+        await voiceClientRef.current.start(VOICE_ASSISTANT_ID)
+      } catch (err) {
+        console.error('Error starting voice call:', err)
         setConnecting(false)
-        setCallStatus('Call connected with Aqion Voice Agent')
-
-        demoScript.forEach((turn, index) => {
-          const turnTimer = setTimeout(() => {
-            const now = new Date()
-            const timeStr = `${now.getMinutes()}:${now.getSeconds() < 10 ? '0' : ''}${now.getSeconds()}`
-            setTranscript(prev => [...prev, { ...turn, time: timeStr }])
-            setIsSpeechActive(turn.speaker === 'agent')
-            setVolumeLevel(turn.speaker === 'agent' ? 0.7 : 0.35)
-            setCallStatus(turn.speaker === 'agent' ? 'Aqion Voice Agent is speaking...' : 'Listening to caller...')
-          }, index * 1800)
-          demoTimersRef.current.push(turnTimer)
-        })
-
-        const idleTimer = setTimeout(() => {
-          setIsSpeechActive(false)
-          setVolumeLevel(0.15)
-          setCallStatus('Listening to caller...')
-        }, demoScript.length * 1800)
-        demoTimersRef.current.push(idleTimer)
-      }, 900)
-
-      demoTimersRef.current.push(startTimer)
+        setIsCalling(false)
+        setCallStatus('Failed to start call')
+      }
     }
   }
 
@@ -103,6 +148,7 @@ export default function TestAgentPanel() {
     if (!isCalling) return
     const nextMute = !isMuted
     setIsMuted(nextMute)
+    voiceClientRef.current?.setMuted(nextMute)
     setCallStatus(nextMute ? 'Microphone muted' : 'Listening to caller...')
   }
 
@@ -174,7 +220,7 @@ export default function TestAgentPanel() {
           <div style={{ borderTop: `1px solid ${C.bdr}`, paddingTop: 12, display: 'flex', flexDirection: 'column', gap: 8, fontSize: 11 }}>
             <div style={{ display: 'flex', justifyContent: 'space-between' }}>
               <span style={{ color: C.txt3 }}>Console Status:</span>
-              <span style={{ fontWeight: 600, color: C.acc }}>Local Test Mode</span>
+              <span style={{ fontWeight: 600, color: C.acc }}>Live Call Mode</span>
             </div>
             <div style={{ display: 'flex', justifyContent: 'space-between' }}>
               <span style={{ color: C.txt3 }}>Agent Name:</span>
@@ -436,7 +482,7 @@ export default function TestAgentPanel() {
               </div>
               <div style={{ background: C.cardH, border: `1px solid ${C.bdr}`, borderRadius: 8, padding: 10 }}>
                 <span style={{ fontSize: 10, color: C.txt3, display: 'block' }}>Test Mode</span>
-                <span style={{ fontWeight: 700, color: C.blu }}>Local Demo</span>
+                <span style={{ fontWeight: 700, color: C.blu }}>Live Browser Call</span>
               </div>
               <div style={{ background: C.cardH, border: `1px solid ${C.bdr}`, borderRadius: 8, padding: 10 }}>
                 <span style={{ fontSize: 10, color: C.txt3, display: 'block' }}>Scenario</span>
