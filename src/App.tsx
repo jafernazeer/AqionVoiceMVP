@@ -45,8 +45,8 @@ export default function App() {
         </div>
       </div>
       
-      {/* Floating Call Widget */}
-      <CallWidget />
+      {/* Floating Call Widget — opens Test Voice Agent tab on click */}
+      <CallWidget onOpenTestAgent={() => setPanel('test_agent')} />
     </ThemeContext.Provider>
   )
 }
