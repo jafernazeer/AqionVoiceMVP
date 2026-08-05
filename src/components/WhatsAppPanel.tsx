@@ -1,5 +1,6 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { waContacts, waChatHistory, waCampaigns, waTemplates, waBotReplies } from '../data/mock'
+import { subscribeToWhatsAppMessages } from '../lib/supabase'
 import type { WAContact } from '../types'
 import { useColors, useTheme } from '../theme'
 
@@ -21,8 +22,31 @@ function WAInbox() {
   const accentTxt = theme === 'light' ? 'white' : '#060a14'
 
   const [activeContact, setActiveContact] = useState<WAContact>(waContacts[0])
-  const msgs = waChatHistory[activeContact.id] || []
+  const initialMsgs = waChatHistory[activeContact.id] || []
+  const [messages, setMessages] = useState(initialMsgs)
   const [input, setInput] = useState('')
+
+  useEffect(() => {
+    setMessages(waChatHistory[activeContact.id] || [])
+  }, [activeContact])
+
+  useEffect(() => {
+    const channel = subscribeToWhatsAppMessages((payload) => {
+      // Create a mock message record from the payload
+      const newMsg = {
+        id: payload.new.id || `live-${Date.now()}`,
+        direction: payload.new.direction === 'inbound' ? 'inbound' : 'outbound',
+        content: payload.new.content || 'Live Message',
+        timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+        status: 'delivered',
+        type: 'text'
+      } as any // Ignoring exact type safety for this mock
+      setMessages((prev) => [...prev, newMsg])
+    })
+    return () => {
+      channel.unsubscribe()
+    }
+  }, [])
 
   return (
     <div style={{ display: 'flex', height: '100%', borderRadius: 12, overflow: 'hidden', border: `1px solid ${C.bdr}`, boxShadow: C.shadowMd }}>
@@ -102,7 +126,7 @@ function WAInbox() {
           <div style={{ textAlign: 'center', fontSize: 11, color: C.txt3, padding: '4px 12px', background: C.card, borderRadius: 20, display: 'inline-block', margin: '0 auto', border: `1px solid ${C.bdr}` }}>
             Today — Mar 3, 2026
           </div>
-          {msgs.map(msg => {
+          {messages.map(msg => {
             const isOut = msg.direction === 'outbound'
             return (
               <div key={msg.id} style={{ display: 'flex', justifyContent: isOut ? 'flex-end' : 'flex-start' }}>

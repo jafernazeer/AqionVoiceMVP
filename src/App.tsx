@@ -4,12 +4,12 @@ import { ThemeContext, darkColors, lightColors, type Theme } from './theme'
 import Sidebar from './components/Sidebar'
 import Header from './components/Header'
 import Overview from './components/Overview'
-import LeadsPanel from './components/LeadsPanel'
 import CallsPanel from './components/CallsPanel'
+import LeadsPanel from './components/LeadsPanel'
 import MeetingsPanel from './components/MeetingsPanel'
-import ConversationsPanel from './components/ConversationsPanel'
-import WhatsAppPanel from './components/WhatsAppPanel'
-import SettingsPanel from './components/SettingsPanel'
+import EmailUpdatesPanel from './components/EmailUpdatesPanel'
+import TestAgentPanel from './components/TestAgentPanel'
+import CallWidget from './components/CallWidget'
 
 export default function App() {
   const [panel, setPanel] = useState<Panel>('overview')
@@ -17,10 +17,9 @@ export default function App() {
   const [theme, setTheme] = useState<Theme>('light')
 
   const colors = theme === 'dark' ? darkColors : lightColors
-  const toggle = () => setTheme(t => t === 'dark' ? 'light' : 'dark')
 
   return (
-    <ThemeContext.Provider value={{ theme, colors, toggle }}>
+    <ThemeContext.Provider value={{ theme, colors, toggle: () => setTheme(t => t === 'dark' ? 'light' : 'dark') }}>
       <div style={{
         display: 'flex', height: '100vh',
         background: colors.bg, overflow: 'hidden',
@@ -36,16 +35,18 @@ export default function App() {
         <div style={{ flex: 1, display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
           <Header panel={panel} />
           <main style={{ flex: 1, overflow: 'auto', padding: '24px' }}>
-            {panel === 'overview'      && <Overview />}
-            {panel === 'leads'         && <LeadsPanel />}
-            {panel === 'calls'         && <CallsPanel />}
-            {panel === 'meetings'      && <MeetingsPanel />}
-            {panel === 'conversations' && <ConversationsPanel />}
-            {panel === 'whatsapp'      && <WhatsAppPanel />}
-            {panel === 'settings'      && <SettingsPanel />}
+            {panel === 'overview'   && <Overview />}
+            {panel === 'calls'      && <CallsPanel />}
+            {panel === 'leads'      && <LeadsPanel />}
+            {panel === 'meetings'   && <MeetingsPanel />}
+            {panel === 'emails'     && <EmailUpdatesPanel />}
+            {panel === 'test_agent' && <TestAgentPanel />}
           </main>
         </div>
       </div>
+      
+      {/* Floating Call Widget */}
+      <CallWidget />
     </ThemeContext.Provider>
   )
 }

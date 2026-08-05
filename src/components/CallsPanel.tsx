@@ -1,170 +1,299 @@
 import { useState } from 'react'
 import { callLogs } from '../data/mock'
-import type { CallLog } from '../types'
 import { useColors, useTheme } from '../theme'
+import type { CallLog } from '../types'
 
 export default function CallsPanel() {
   const C = useColors()
   const { theme } = useTheme()
-  const accentTxt = theme === 'light' ? 'white' : '#060a14'
+  const [selectedCall, setSelectedCall] = useState<CallLog>(callLogs[0])
+  const [search, setSearch] = useState('')
+  const [filterResult, setFilterResult] = useState<string>('all')
 
-  const resultColors: Record<string, string> = {
-    'Meeting Booked': C.acc, 'Qualified Lead': C.blu, 'Escalated': C.org, 'No Answer': C.txt3, 'Completed': C.pur,
+  // Date & Time Filter state for Report Download
+  const [startDate, setStartDate] = useState('2026-03-01')
+  const [endDate, setEndDate] = useState('2026-03-07')
+  const [timeRange, setTimeRange] = useState('all')
+  const [exportFormat, setExportFormat] = useState('CSV')
+  const [downloadSuccess, setDownloadSuccess] = useState(false)
+
+  const cardStyle = {
+    background: C.card,
+    border: `1px solid ${C.bdr}`,
+    borderRadius: 14,
+    boxShadow: C.shadowMd,
   }
 
-  const [selected, setSelected] = useState<CallLog | null>(callLogs[0])
-  const [playing, setPlaying] = useState(false)
-  const [searchTerm, setSearchTerm] = useState('')
-  const [typeFilter, setTypeFilter] = useState<string>('all')
-
-  const filtered = callLogs.filter(c => {
-    const s = searchTerm.toLowerCase()
-    const matchS = !s || c.leadName.toLowerCase().includes(s) || c.phone.includes(s)
-    const matchT = typeFilter === 'all' || c.callType === typeFilter
-    return matchS && matchT
+  const filteredLogs = callLogs.filter(log => {
+    const matchSearch = log.leadName.toLowerCase().includes(search.toLowerCase()) ||
+                        log.phone.includes(search) ||
+                        log.agent.name.toLowerCase().includes(search.toLowerCase())
+    const matchResult = filterResult === 'all' || log.result === filterResult
+    return matchSearch && matchResult
   })
 
+  const handleDownloadReport = () => {
+    const reportData = filteredLogs.map(l => ({
+      ID: l.id,
+      Date: l.date,
+      Lead: l.leadName,
+      Phone: l.phone,
+      Agent: l.agent.name,
+      Language: l.agent.language,
+      Result: l.result,
+      Duration: l.duration,
+      Summary: l.summary,
+    }))
+
+    const blob = new Blob([JSON.stringify(reportData, null, 2)], { type: 'application/json' })
+    const url = URL.createObjectURL(blob)
+    const a = document.createElement('a')
+    a.href = url
+    a.download = `Aqion_Voice_Transcripts_Report_${startDate}_to_${endDate}.${exportFormat.toLowerCase()}`
+    a.click()
+    URL.revokeObjectURL(url)
+
+    setDownloadSuccess(true)
+    setTimeout(() => setDownloadSuccess(false), 3000)
+  }
+
   return (
-    <div style={{ display: 'flex', gap: 16, height: 'calc(100vh - 108px)' }}>
-      {/* Left: call list */}
-      <div style={{ width: 340, display: 'flex', flexDirection: 'column', gap: 12, flexShrink: 0 }}>
-        {/* Filters */}
-        <div style={{ display: 'flex', gap: 6 }}>
-          <div style={{ position: 'relative', flex: 1 }}>
-            <div style={{ position: 'absolute', left: 8, top: '50%', transform: 'translateY(-50%)', color: C.txt3 }}>
-              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-            </div>
-            <input value={searchTerm} onChange={e => setSearchTerm(e.target.value)} placeholder="Search..." style={{ width: '100%', background: C.inputBg, border: `1px solid ${C.bdr}`, borderRadius: 8, padding: '7px 10px 7px 26px', color: C.txt, fontSize: 12, outline: 'none' }} />
-          </div>
-          <select value={typeFilter} onChange={e => setTypeFilter(e.target.value)} style={{ background: C.inputBg, border: `1px solid ${C.bdr}`, borderRadius: 8, padding: '7px 10px', color: C.txt2, fontSize: 12, outline: 'none', cursor: 'pointer' }}>
-            <option value="all">All Types</option>
-            <option value="Inbound">Inbound</option>
-            <option value="Outbound">Outbound</option>
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
+      {/* Top Search & Filter Bar */}
+      <div style={{ display: 'flex', gap: 12, alignItems: 'center', justifyContent: 'space-between' }}>
+        <div style={{ position: 'relative', flex: 1, maxWidth: 360 }}>
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" style={{ position: 'absolute', left: 12, top: '50%', transform: 'translateY(-50%)', color: C.txt3 }}>
+            <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+          </svg>
+          <input
+            type="text"
+            placeholder="Search by caller, phone, or agent..."
+            value={search}
+            onChange={e => setSearch(e.target.value)}
+            style={{
+              width: '100%', padding: '9px 12px 9px 36px',
+              borderRadius: 9, border: `1px solid ${C.bdr}`,
+              background: C.card, color: C.txt, fontSize: 13,
+              outline: 'none', fontFamily: "'Plus Jakarta Sans', sans-serif",
+            }}
+          />
+        </div>
+
+        <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+          <select
+            value={filterResult}
+            onChange={e => setFilterResult(e.target.value)}
+            style={{
+              padding: '9px 14px', borderRadius: 9, border: `1px solid ${C.bdr}`,
+              background: C.card, color: C.txt, fontSize: 13, cursor: 'pointer',
+              outline: 'none', fontFamily: "'Plus Jakarta Sans', sans-serif",
+            }}
+          >
+            <option value="all">All Call Results</option>
+            <option value="Meeting Booked">Meeting Booked</option>
+            <option value="Qualified Lead">Qualified Lead</option>
+            <option value="Escalated">Escalated</option>
+            <option value="Completed">Completed</option>
           </select>
-        </div>
-
-        {/* Stats */}
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 8 }}>
-          {[
-            { label: 'Total', count: callLogs.length, color: C.txt },
-            { label: 'Meetings', count: callLogs.filter(c => c.result === 'Meeting Booked').length, color: C.acc },
-            { label: 'No Answer', count: callLogs.filter(c => c.result === 'No Answer').length, color: C.txt3 },
-          ].map(s => (
-            <div key={s.label} style={{ background: C.card, border: `1px solid ${C.bdr}`, borderRadius: 8, padding: '8px 10px', textAlign: 'center', boxShadow: C.shadow }}>
-              <div style={{ fontSize: 18, fontWeight: 700, color: s.color }}>{s.count}</div>
-              <div style={{ fontSize: 10, color: C.txt3 }}>{s.label}</div>
-            </div>
-          ))}
-        </div>
-
-        {/* List */}
-        <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 8, overflowY: 'auto' }}>
-          {filtered.map(call => {
-            const isSelected = selected?.id === call.id
-            const resCol = resultColors[call.result] || C.txt2
-            return (
-              <div key={call.id} onClick={() => setSelected(call)} style={{ background: isSelected ? `${C.acc}08` : C.card, border: `1px solid ${isSelected ? C.acc : C.bdr}`, borderRadius: 10, padding: '12px 14px', cursor: 'pointer', transition: 'all 0.15s', boxShadow: C.shadow }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 6 }}>
-                  <div style={{ fontSize: 13, fontWeight: 600, color: C.txt }}>{call.leadName}</div>
-                  <div style={{ fontSize: 11, color: C.txt3 }}>{call.duration}</div>
-                </div>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 6 }}>
-                  <span style={{ fontSize: 10, padding: '2px 7px', borderRadius: 5, background: call.callType === 'Inbound' ? C.bluD : C.purD, color: call.callType === 'Inbound' ? C.blu : C.pur, fontWeight: 600 }}>
-                    {call.callType === 'Inbound' ? '↙' : '↗'} {call.callType}
-                  </span>
-                  <span style={{ fontSize: 10, color: C.txt3 }}>{call.agent.flag} {call.agent.dialect}</span>
-                </div>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                  <span style={{ fontSize: 11, fontWeight: 600, color: resCol }}>{call.result}</span>
-                  <span style={{ fontSize: 10, color: C.txt3 }}>{call.cost}</span>
-                </div>
-              </div>
-            )
-          })}
         </div>
       </div>
 
-      {/* Right: detail */}
-      {selected ? (
-        <div style={{ flex: 1, background: C.card, border: `1px solid ${C.bdr}`, borderRadius: 12, display: 'flex', flexDirection: 'column', overflow: 'hidden', boxShadow: C.shadowMd }}>
-          {/* Header */}
-          <div style={{ padding: '16px 20px', borderBottom: `1px solid ${C.bdr}`, display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-            <div>
-              <div style={{ fontSize: 15, fontWeight: 700, color: C.txt }}>{selected.leadName}</div>
-              <div style={{ fontSize: 11, color: C.txt3, marginTop: 2 }}>{selected.date} · {selected.phone}</div>
-            </div>
-            <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-              <span style={{ padding: '4px 10px', borderRadius: 8, fontSize: 11, fontWeight: 600, background: `${resultColors[selected.result] || C.txt2}18`, color: resultColors[selected.result] || C.txt2 }}>{selected.result}</span>
-              <span style={{ fontSize: 12, color: C.txt3 }}>⏱ {selected.duration}</span>
-              <span style={{ fontSize: 12, color: C.txt3 }}>💲{selected.cost}</span>
-            </div>
+      {/* Main Content: Left Past Calls List | Right Selected Call & Transcript Viewer */}
+      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1.4fr', gap: 18 }}>
+        {/* Past Calls List */}
+        <div style={{ ...cardStyle, padding: 0, overflow: 'hidden', display: 'flex', flexDirection: 'column' }}>
+          <div style={{ padding: '16px 20px', borderBottom: `1px solid ${C.bdr}`, background: C.cardH, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+            <span style={{ fontSize: 14, fontWeight: 700, color: C.txt }}>Past Call Records</span>
+            <span style={{ fontSize: 11, fontWeight: 600, color: C.acc, background: `${C.acc}15`, padding: '2px 8px', borderRadius: 10 }}>
+              {filteredLogs.length} Calls
+            </span>
           </div>
 
-          {/* Agent + Audio player */}
-          <div style={{ padding: '14px 20px', borderBottom: `1px solid ${C.bdr}`, display: 'flex', alignItems: 'center', gap: 16 }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 10, flex: 1 }}>
-              <div style={{ width: 36, height: 36, borderRadius: '50%', background: `linear-gradient(135deg, ${C.accG} 0%, ${C.bluD} 100%)`, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 14 }}>{selected.agent.flag}</div>
-              <div>
-                <div style={{ fontSize: 13, fontWeight: 600, color: C.txt }}>{selected.agent.name} <span style={{ fontWeight: 400, color: C.txt3 }}>AI Agent</span></div>
-                <div style={{ fontSize: 11, color: C.txt3 }}>{selected.agent.language} · {selected.agent.dialect}</div>
-              </div>
-            </div>
-            <div style={{ flex: 2, display: 'flex', alignItems: 'center', gap: 10 }}>
-              <button onClick={() => setPlaying(p => !p)} style={{ width: 32, height: 32, borderRadius: '50%', border: 'none', background: C.acc, color: accentTxt, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
-                {playing
-                  ? <svg width="10" height="10" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg>
-                  : <svg width="10" height="10" viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"/></svg>
-                }
-              </button>
-              <div style={{ flex: 1, height: 4, background: C.bdr, borderRadius: 2, position: 'relative', cursor: 'pointer' }}>
-                <div style={{ position: 'absolute', left: 0, top: 0, height: '100%', width: playing ? '35%' : '0%', background: C.acc, borderRadius: 2, transition: 'width 0.3s' }} />
-              </div>
-              <span style={{ fontSize: 11, color: C.txt3, flexShrink: 0 }}>{selected.duration}</span>
-              <span style={{ fontSize: 10, color: C.txt3, padding: '2px 6px', background: C.cardH, borderRadius: 4 }}>Pre-signed URL · 1h</span>
-            </div>
-          </div>
-
-          {/* Summary */}
-          <div style={{ padding: '12px 20px', borderBottom: `1px solid ${C.bdr}`, background: C.accD }}>
-            <div style={{ fontSize: 11, color: C.txt3, marginBottom: 4, textTransform: 'uppercase', letterSpacing: '0.5px' }}>AI Call Summary</div>
-            <div style={{ fontSize: 13, color: C.txt2, lineHeight: 1.6 }}>{selected.summary}</div>
-          </div>
-
-          {/* Transcript */}
-          <div style={{ flex: 1, overflowY: 'auto', padding: '16px 20px', display: 'flex', flexDirection: 'column', gap: 12 }}>
-            <div style={{ fontSize: 11, color: C.txt3, textTransform: 'uppercase', letterSpacing: '0.5px' }}>Transcript</div>
-            {selected.transcript.map((line, i) => {
-              const isAgent = line.speaker === 'agent'
-              const isSystem = line.speaker === 'system'
-              if (isSystem) {
-                return (
-                  <div key={i} style={{ textAlign: 'center', fontSize: 11, color: C.txt3, padding: '4px 12px', background: C.cardH, borderRadius: 20, display: 'inline-block', margin: '0 auto' }}>
-                    {line.text} · <span style={{ color: C.acc }}>{line.time}</span>
-                  </div>
-                )
-              }
+          <div style={{ maxHeight: 520, overflowY: 'auto' }}>
+            {filteredLogs.map(log => {
+              const isSelected = selectedCall.id === log.id
               return (
-                <div key={i} style={{ display: 'flex', gap: 10, flexDirection: isAgent ? 'row' : 'row-reverse' }}>
-                  <div style={{ width: 28, height: 28, borderRadius: '50%', background: isAgent ? C.accD : C.bluD, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 10, fontWeight: 700, color: isAgent ? C.acc : C.blu, flexShrink: 0 }}>
-                    {isAgent ? 'AI' : 'C'}
+                <div
+                  key={log.id}
+                  onClick={() => setSelectedCall(log)}
+                  style={{
+                    padding: '14px 18px', borderBottom: `1px solid ${C.bdr}`,
+                    cursor: 'pointer',
+                    background: isSelected ? (theme === 'light' ? 'rgba(0,168,122,0.06)' : C.cardH) : 'transparent',
+                    borderLeft: isSelected ? `4px solid ${C.acc}` : '4px solid transparent',
+                    transition: 'all 0.15s',
+                  }}
+                >
+                  <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 4 }}>
+                    <span style={{ fontSize: 14, fontWeight: 700, color: C.txt }}>{log.leadName}</span>
+                    <span style={{ fontSize: 11, color: C.txt3 }}>{log.date}</span>
                   </div>
-                  <div style={{ maxWidth: '70%' }}>
-                    <div style={{ background: isAgent ? C.accD : C.cardH, border: `1px solid ${isAgent ? C.acc + '40' : C.bdr2}`, borderRadius: isAgent ? '4px 12px 12px 12px' : '12px 4px 12px 12px', padding: '8px 12px', fontSize: 13, color: C.txt, lineHeight: 1.5, direction: /[؀-ۿ]/.test(line.text) ? 'rtl' : 'ltr' }}>
-                      {line.text}
-                    </div>
-                    <div style={{ fontSize: 10, color: C.txt3, marginTop: 3, textAlign: isAgent ? 'left' : 'right' }}>{line.time}</div>
+
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 6 }}>
+                    <span style={{ fontSize: 12, color: C.txt2 }}>{log.phone}</span>
+                    <span style={{ fontSize: 11, padding: '2px 7px', borderRadius: 6, background: log.callType === 'Inbound' ? `${C.acc}18` : `${C.blu}18`, color: log.callType === 'Inbound' ? C.acc : C.blu, fontWeight: 600 }}>
+                      {log.callType}
+                    </span>
+                    <span style={{ fontSize: 11, color: C.txt3, marginLeft: 'auto' }}>⏱ {log.duration}</span>
+                  </div>
+
+                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                    <span style={{ fontSize: 11, color: C.txt3 }}>Agent: {log.agent.name} {log.agent.flag}</span>
+                    <span style={{
+                      fontSize: 10, fontWeight: 700, padding: '2px 8px', borderRadius: 10,
+                      background: log.result === 'Meeting Booked' ? `${C.acc}20` : log.result === 'Qualified Lead' ? `${C.blu}20` : `${C.org}20`,
+                      color: log.result === 'Meeting Booked' ? C.acc : log.result === 'Qualified Lead' ? C.blu : C.org,
+                    }}>
+                      {log.result}
+                    </span>
                   </div>
                 </div>
               )
             })}
           </div>
         </div>
-      ) : (
-        <div style={{ flex: 1, background: C.card, border: `1px solid ${C.bdr}`, borderRadius: 12, display: 'flex', alignItems: 'center', justifyContent: 'center', flexDirection: 'column', gap: 12 }}>
-          <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke={C.txt3} strokeWidth="1.5"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07A19.5 19.5 0 0 1 4.13 11.9a19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 3.07 1h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 8.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
-          <p style={{ color: C.txt3, fontSize: 13 }}>Select a call to view transcript</p>
+
+        {/* Selected Call & Transcript Viewer */}
+        <div style={{ ...cardStyle, padding: '20px 24px', display: 'flex', flexDirection: 'column', gap: 16 }}>
+          {/* Call Header info */}
+          <div style={{ borderBottom: `1px solid ${C.bdr}`, paddingBottom: 16 }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 8 }}>
+              <div>
+                <h3 style={{ fontSize: 18, fontWeight: 700, color: C.txt, margin: 0 }}>{selectedCall.leadName}</h3>
+                <p style={{ fontSize: 12, color: C.txt3, margin: '2px 0 0 0' }}>{selectedCall.phone} · {selectedCall.date}</p>
+              </div>
+              <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 4 }}>
+                <span style={{
+                  fontSize: 11, fontWeight: 700, padding: '4px 10px', borderRadius: 12,
+                  background: selectedCall.result === 'Meeting Booked' ? `${C.acc}20` : `${C.blu}20`,
+                  color: selectedCall.result === 'Meeting Booked' ? C.acc : C.blu,
+                }}>
+                  {selectedCall.result}
+                </span>
+                <span style={{ fontSize: 11, color: C.txt3 }}>Cost: {selectedCall.cost}</span>
+              </div>
+            </div>
+
+            {/* AI Summary */}
+            <div style={{ marginTop: 12, background: `${C.acc}10`, border: `1px solid ${C.acc}25`, borderRadius: 10, padding: '12px 14px' }}>
+              <span style={{ fontSize: 11, fontWeight: 700, color: C.acc, textTransform: 'uppercase', letterSpacing: '0.5px' }}>AI Call Summary</span>
+              <p style={{ fontSize: 13, color: C.txt, margin: '4px 0 0 0', lineHeight: 1.4 }}>{selectedCall.summary}</p>
+            </div>
+          </div>
+
+          {/* Turn-by-Turn Transcript */}
+          <div>
+            <span style={{ fontSize: 13, fontWeight: 700, color: C.txt, display: 'block', marginBottom: 12 }}>
+              Turn-by-Turn Dialogue Transcript ({selectedCall.transcript.length} turns)
+            </span>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 10, maxHeight: 280, overflowY: 'auto', paddingRight: 4 }}>
+              {selectedCall.transcript.map((t, idx) => {
+                const isAgent = t.speaker === 'agent'
+                return (
+                  <div
+                    key={idx}
+                    style={{
+                      display: 'flex', flexDirection: 'column',
+                      alignItems: isAgent ? 'flex-start' : 'flex-end',
+                    }}
+                  >
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 3 }}>
+                      <span style={{ fontSize: 10, fontWeight: 700, color: isAgent ? C.acc : C.blu }}>
+                        {isAgent ? `AI Agent (${selectedCall.agent.name})` : 'Customer'}
+                      </span>
+                      <span style={{ fontSize: 10, color: C.txt3 }}>{t.time}</span>
+                    </div>
+                    <div style={{
+                      maxWidth: '85%', padding: '10px 14px', borderRadius: 12,
+                      background: isAgent ? (theme === 'light' ? `${C.acc}12` : C.cardH) : (theme === 'light' ? '#f0f4fa' : '#1e293b'),
+                      color: C.txt, fontSize: 13, lineHeight: 1.4,
+                      border: `1px solid ${isAgent ? `${C.acc}25` : C.bdr}`,
+                    }}>
+                      {t.text}
+                    </div>
+                  </div>
+                )
+              })}
+            </div>
+          </div>
         </div>
-      )}
+      </div>
+
+      {/* BOTTOM SECTION: Download Transcription Report with Date & Time Filters */}
+      <div style={{ ...cardStyle, padding: '20px 24px', display: 'flex', flexDirection: 'column', gap: 14 }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+          <div>
+            <h4 style={{ fontSize: 15, fontWeight: 700, color: C.txt, margin: 0 }}>Download Transcription Report</h4>
+            <p style={{ fontSize: 12, color: C.txt3, margin: '2px 0 0 0' }}>Export full conversation logs & call metrics for specific timeframes</p>
+          </div>
+          {downloadSuccess && (
+            <span style={{ fontSize: 12, color: C.acc, fontWeight: 600, background: `${C.acc}18`, padding: '4px 12px', borderRadius: 20 }}>
+              ✓ Report downloaded successfully!
+            </span>
+          )}
+        </div>
+
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr) auto', gap: 12, alignItems: 'end' }}>
+          <div>
+            <label style={{ fontSize: 11, fontWeight: 600, color: C.txt3, display: 'block', marginBottom: 4 }}>Start Date</label>
+            <input
+              type="date"
+              value={startDate}
+              onChange={e => setStartDate(e.target.value)}
+              style={{ width: '100%', padding: '8px 12px', borderRadius: 8, border: `1px solid ${C.bdr}`, background: C.card, color: C.txt, fontSize: 12, outline: 'none' }}
+            />
+          </div>
+
+          <div>
+            <label style={{ fontSize: 11, fontWeight: 600, color: C.txt3, display: 'block', marginBottom: 4 }}>End Date</label>
+            <input
+              type="date"
+              value={endDate}
+              onChange={e => setEndDate(e.target.value)}
+              style={{ width: '100%', padding: '8px 12px', borderRadius: 8, border: `1px solid ${C.bdr}`, background: C.card, color: C.txt, fontSize: 12, outline: 'none' }}
+            />
+          </div>
+
+          <div>
+            <label style={{ fontSize: 11, fontWeight: 600, color: C.txt3, display: 'block', marginBottom: 4 }}>Time Period</label>
+            <select
+              value={timeRange}
+              onChange={e => setTimeRange(e.target.value)}
+              style={{ width: '100%', padding: '8px 12px', borderRadius: 8, border: `1px solid ${C.bdr}`, background: C.card, color: C.txt, fontSize: 12, outline: 'none' }}
+            >
+              <option value="all">Full Day (24 Hours)</option>
+              <option value="morning">Morning (08:00 - 12:00 GST)</option>
+              <option value="afternoon">Afternoon (12:00 - 17:00 GST)</option>
+              <option value="evening">Evening (17:00 - 22:00 GST)</option>
+            </select>
+          </div>
+
+          <div>
+            <label style={{ fontSize: 11, fontWeight: 600, color: C.txt3, display: 'block', marginBottom: 4 }}>Format</label>
+            <select
+              value={exportFormat}
+              onChange={e => setExportFormat(e.target.value)}
+              style={{ width: '100%', padding: '8px 12px', borderRadius: 8, border: `1px solid ${C.bdr}`, background: C.card, color: C.txt, fontSize: 12, outline: 'none' }}
+            >
+              <option value="CSV">CSV Spreadsheet (.csv)</option>
+              <option value="JSON">JSON Data (.json)</option>
+              <option value="PDF">PDF Report (.pdf)</option>
+            </select>
+          </div>
+
+          <button
+            onClick={handleDownloadReport}
+            style={{
+              padding: '9px 20px', borderRadius: 9, border: 'none',
+              background: C.acc, color: 'white', fontWeight: 600, fontSize: 13,
+              cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 6,
+              boxShadow: '0 2px 8px rgba(0,168,122,0.25)', transition: 'all 0.15s',
+            }}
+          >
+            📥 Download Report
+          </button>
+        </div>
+      </div>
     </div>
   )
 }

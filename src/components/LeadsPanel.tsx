@@ -1,214 +1,276 @@
 import { useState } from 'react'
-import { leads as initialLeads } from '../data/mock'
-import type { Lead } from '../types'
+import { leads as mockLeads } from '../data/mock'
 import { useColors, useTheme } from '../theme'
-
-function ScoreBar({ score }: { score: number }) {
-  const C = useColors()
-  const col = score >= 80 ? C.red : score >= 50 ? C.org : C.blu
-  return (
-    <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-      <div style={{ flex: 1, height: 4, background: C.bdr, borderRadius: 2 }}>
-        <div style={{ height: '100%', width: `${score}%`, background: col, borderRadius: 2 }} />
-      </div>
-      <span style={{ fontSize: 11, fontWeight: 600, color: col, minWidth: 24 }}>{score}</span>
-    </div>
-  )
-}
+import type { Lead } from '../types'
 
 export default function LeadsPanel() {
   const C = useColors()
   const { theme } = useTheme()
-  const accentTxt = theme === 'light' ? 'white' : '#060a14'
-
-  const qualityColor: Record<string, string> = { Hot: C.red, Warm: C.org, Cold: C.blu }
-  const statusColor: Record<string, string> = { New: C.pur, Contacted: C.org, Qualified: C.acc }
-
-  const [leads] = useState<Lead[]>(initialLeads)
+  const [leadsList, setLeadsList] = useState<Lead[]>(mockLeads)
   const [search, setSearch] = useState('')
-  const [statusFilter, setStatusFilter] = useState<string>('all')
-  const [qualityFilter, setQualityFilter] = useState<string>('all')
-  const [selected, setSelected] = useState<Lead | null>(null)
-  const [page, setPage] = useState(1)
-  const perPage = 8
+  const [qualityFilter, setQualityFilter] = useState('all')
+  const [selectedLead, setSelectedLead] = useState<Lead | null>(mockLeads[0])
 
-  const filtered = leads.filter(l => {
-    const s = search.toLowerCase()
-    const matchSearch = !s || l.name.toLowerCase().includes(s) || l.phone.includes(s) || l.company.toLowerCase().includes(s) || l.email.toLowerCase().includes(s)
-    const matchStatus = statusFilter === 'all' || l.status === statusFilter
-    const matchQuality = qualityFilter === 'all' || l.quality === qualityFilter
-    return matchSearch && matchStatus && matchQuality
+  // Date & Time Filter state for Excel Download
+  const [startDate, setStartDate] = useState('2026-03-01')
+  const [endDate, setEndDate] = useState('2026-03-07')
+  const [downloadQuality, setDownloadQuality] = useState('all')
+  const [downloadSuccess, setDownloadSuccess] = useState(false)
+
+  const cardStyle = {
+    background: C.card,
+    border: `1px solid ${C.bdr}`,
+    borderRadius: 14,
+    boxShadow: C.shadowMd,
+  }
+
+  const filteredLeads = leadsList.filter(l => {
+    const matchSearch = l.name.toLowerCase().includes(search.toLowerCase()) ||
+                        l.company.toLowerCase().includes(search.toLowerCase()) ||
+                        l.phone.includes(search) ||
+                        l.email.toLowerCase().includes(search.toLowerCase())
+    const matchQuality = qualityFilter === 'all' || l.quality.toLowerCase() === qualityFilter.toLowerCase()
+    return matchSearch && matchQuality
   })
 
-  const paginated = filtered.slice((page - 1) * perPage, page * perPage)
-  const totalPages = Math.ceil(filtered.length / perPage)
+  const handleDownloadExcel = () => {
+    // Generate CSV content simulating Excel export
+    const headers = ['Lead ID', 'Name', 'Phone', 'Email', 'Company', 'Quality', 'Status', 'Language', 'Country', 'Score', 'Created Date', 'Extracted Notes']
+    const rows = filteredLeads
+      .filter(l => downloadQuality === 'all' || l.quality.toLowerCase() === downloadQuality.toLowerCase())
+      .map(l => [
+        l.uid,
+        `"${l.name}"`,
+        `"${l.phone}"`,
+        `"${l.email}"`,
+        `"${l.company}"`,
+        l.quality,
+        l.status,
+        l.language,
+        l.country,
+        l.score,
+        l.createdAt,
+        `"${l.notes.replace(/"/g, '""')}"`,
+      ])
+
+    const csvString = [headers.join(','), ...rows.map(r => r.join(','))].join('\n')
+    const blob = new Blob([csvString], { type: 'text/csv;charset=utf-8;' })
+    const url = URL.createObjectURL(blob)
+    const link = document.createElement('a')
+    link.href = url
+    link.download = `Aqion_Voice_Leads_Report_${startDate}_to_${endDate}.csv`
+    link.click()
+    URL.revokeObjectURL(url)
+
+    setDownloadSuccess(true)
+    setTimeout(() => setDownloadSuccess(false), 3000)
+  }
 
   return (
-    <div style={{ display: 'flex', gap: 16, height: 'calc(100vh - 108px)' }}>
-      {/* Main table */}
-      <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 14, overflow: 'hidden' }}>
-        {/* Toolbar */}
-        <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}>
-          <div style={{ position: 'relative', flex: 1, minWidth: 200 }}>
-            <div style={{ position: 'absolute', left: 10, top: '50%', transform: 'translateY(-50%)', color: C.txt3 }}>
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-            </div>
-            <input
-              value={search} onChange={e => { setSearch(e.target.value); setPage(1) }}
-              placeholder="Search leads by name, phone, company..."
-              style={{ width: '100%', background: C.inputBg, border: `1px solid ${C.bdr}`, borderRadius: 8, padding: '8px 12px 8px 32px', color: C.txt, fontSize: 13, outline: 'none' }}
-            />
-          </div>
-          {(['all', 'New', 'Contacted', 'Qualified'] as const).map(v => (
-            <button key={v} onClick={() => { setStatusFilter(v); setPage(1) }} style={{ padding: '7px 14px', borderRadius: 8, border: `1px solid ${statusFilter === v ? C.acc : C.bdr}`, background: statusFilter === v ? C.accD : C.card, color: statusFilter === v ? C.acc : C.txt2, fontSize: 12, cursor: 'pointer', fontWeight: statusFilter === v ? 600 : 400 }}>
-              {v === 'all' ? 'All Status' : v}
-            </button>
-          ))}
-          {(['all', 'Hot', 'Warm', 'Cold'] as const).map(v => (
-            <button key={v} onClick={() => { setQualityFilter(v); setPage(1) }} style={{ padding: '7px 14px', borderRadius: 8, border: `1px solid ${qualityFilter === v ? C.org : C.bdr}`, background: qualityFilter === v ? C.orgD : C.card, color: qualityFilter === v ? C.org : C.txt2, fontSize: 12, cursor: 'pointer', fontWeight: qualityFilter === v ? 600 : 400 }}>
-              {v === 'all' ? 'All Quality' : v}
-            </button>
-          ))}
-          <button style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center', gap: 6, padding: '7px 14px', borderRadius: 8, border: `1px solid ${C.bdr}`, background: C.card, color: C.txt2, fontSize: 12, cursor: 'pointer', boxShadow: C.shadow }}>
-            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
-            Import CSV
-          </button>
-          <button style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '7px 14px', borderRadius: 8, border: 'none', background: C.acc, color: accentTxt, fontSize: 12, cursor: 'pointer', fontWeight: 600 }}>
-            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
-            Add Lead
-          </button>
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
+      {/* Search & Quality Filter */}
+      <div style={{ display: 'flex', gap: 12, alignItems: 'center', justifyContent: 'space-between' }}>
+        <div style={{ position: 'relative', flex: 1, maxWidth: 360 }}>
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" style={{ position: 'absolute', left: 12, top: '50%', transform: 'translateY(-50%)', color: C.txt3 }}>
+            <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+          </svg>
+          <input
+            type="text"
+            placeholder="Search leads by name, company, or phone..."
+            value={search}
+            onChange={e => setSearch(e.target.value)}
+            style={{
+              width: '100%', padding: '9px 12px 9px 36px',
+              borderRadius: 9, border: `1px solid ${C.bdr}`,
+              background: C.card, color: C.txt, fontSize: 13,
+              outline: 'none', fontFamily: "'Plus Jakarta Sans', sans-serif",
+            }}
+          />
         </div>
 
-        {/* Stats row */}
-        <div style={{ display: 'flex', gap: 10 }}>
-          {[
-            { label: 'Total', count: leads.length, color: C.txt2 },
-            { label: 'Hot', count: leads.filter(l => l.quality === 'Hot').length, color: C.red },
-            { label: 'Warm', count: leads.filter(l => l.quality === 'Warm').length, color: C.org },
-            { label: 'Cold', count: leads.filter(l => l.quality === 'Cold').length, color: C.blu },
-            { label: 'Qualified', count: leads.filter(l => l.status === 'Qualified').length, color: C.acc },
-          ].map(s => (
-            <div key={s.label} style={{ background: C.card, border: `1px solid ${C.bdr}`, borderRadius: 8, padding: '8px 14px', display: 'flex', gap: 8, alignItems: 'center', boxShadow: C.shadow }}>
-              <span style={{ fontSize: 18, fontWeight: 700, color: s.color }}>{s.count}</span>
-              <span style={{ fontSize: 11, color: C.txt3 }}>{s.label}</span>
-            </div>
+        <div style={{ display: 'flex', gap: 8 }}>
+          {['all', 'hot', 'warm', 'cold'].map(q => (
+            <button
+              key={q}
+              onClick={() => setQualityFilter(q)}
+              style={{
+                padding: '7px 14px', borderRadius: 8, border: `1px solid ${C.bdr}`,
+                background: qualityFilter === q ? (theme === 'light' ? C.acc : C.accD) : C.card,
+                color: qualityFilter === q ? (theme === 'light' ? '#fff' : C.acc) : C.txt2,
+                fontSize: 12, fontWeight: qualityFilter === q ? 600 : 400,
+                cursor: 'pointer', textTransform: 'capitalize', transition: 'all 0.15s',
+              }}
+            >
+              {q === 'all' ? 'All Leads' : q === 'hot' ? '🔥 Hot' : q === 'warm' ? '⚡ Warm' : '❄️ Cold'}
+            </button>
           ))}
-        </div>
-
-        {/* Table */}
-        <div style={{ flex: 1, background: C.card, border: `1px solid ${C.bdr}`, borderRadius: 12, overflow: 'hidden', display: 'flex', flexDirection: 'column', boxShadow: C.shadowMd }}>
-          <div style={{ overflowY: 'auto', flex: 1 }}>
-            <table style={{ width: '100%', borderCollapse: 'collapse' }}>
-              <thead>
-                <tr style={{ borderBottom: `1px solid ${C.bdr}` }}>
-                  {['Name', 'Contact', 'Company', 'Status', 'Quality', 'Source', 'Score', 'Last Contact'].map(h => (
-                    <th key={h} style={{ padding: '10px 14px', textAlign: 'left', fontSize: 10, fontWeight: 600, color: C.txt3, textTransform: 'uppercase', letterSpacing: '0.5px', whiteSpace: 'nowrap' }}>{h}</th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                {paginated.map(lead => (
-                  <tr key={lead.id} onClick={() => setSelected(lead)}
-                    style={{ borderBottom: `1px solid ${C.bdr}`, cursor: 'pointer', background: selected?.id === lead.id ? `${C.acc}08` : 'transparent', transition: 'background 0.1s' }}
-                    onMouseEnter={e => { (e.currentTarget as HTMLTableRowElement).style.background = C.navHover }}
-                    onMouseLeave={e => { (e.currentTarget as HTMLTableRowElement).style.background = selected?.id === lead.id ? `${C.acc}08` : 'transparent' }}>
-                    <td style={{ padding: '10px 14px' }}>
-                      <div style={{ fontSize: 13, fontWeight: 600, color: C.txt }}>{lead.name}</div>
-                      <div style={{ fontSize: 10, color: C.txt3, marginTop: 1 }}>{lead.country} · {lead.language}</div>
-                    </td>
-                    <td style={{ padding: '10px 14px' }}>
-                      <div style={{ fontSize: 12, color: C.txt2 }}>{lead.phone}</div>
-                      <div style={{ fontSize: 10, color: C.txt3 }}>{lead.email}</div>
-                    </td>
-                    <td style={{ padding: '10px 14px', fontSize: 12, color: C.txt2 }}>{lead.company}</td>
-                    <td style={{ padding: '10px 14px' }}>
-                      <span style={{ padding: '3px 8px', borderRadius: 6, fontSize: 11, fontWeight: 600, background: `${statusColor[lead.status]}18`, color: statusColor[lead.status] }}>{lead.status}</span>
-                    </td>
-                    <td style={{ padding: '10px 14px' }}>
-                      <span style={{ padding: '3px 8px', borderRadius: 6, fontSize: 11, fontWeight: 600, background: `${qualityColor[lead.quality]}18`, color: qualityColor[lead.quality] }}>{lead.quality}</span>
-                    </td>
-                    <td style={{ padding: '10px 14px', fontSize: 12, color: C.txt2 }}>
-                      {lead.source}
-                    </td>
-                    <td style={{ padding: '10px 14px', minWidth: 100 }}><ScoreBar score={lead.score} /></td>
-                    <td style={{ padding: '10px 14px', fontSize: 11, color: C.txt3, whiteSpace: 'nowrap' }}>{lead.lastContact}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-          {/* Pagination */}
-          <div style={{ padding: '10px 14px', borderTop: `1px solid ${C.bdr}`, display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-            <span style={{ fontSize: 11, color: C.txt3 }}>Showing {paginated.length} of {filtered.length} leads</span>
-            <div style={{ display: 'flex', gap: 4 }}>
-              <button onClick={() => setPage(p => Math.max(1, p - 1))} disabled={page === 1} style={{ padding: '4px 10px', borderRadius: 6, border: `1px solid ${C.bdr}`, background: C.card, color: page === 1 ? C.txt3 : C.txt2, cursor: page === 1 ? 'not-allowed' : 'pointer', fontSize: 12 }}>←</button>
-              {Array.from({ length: totalPages }, (_, i) => i + 1).map(p => (
-                <button key={p} onClick={() => setPage(p)} style={{ padding: '4px 10px', borderRadius: 6, border: `1px solid ${p === page ? C.acc : C.bdr}`, background: p === page ? C.accD : C.card, color: p === page ? C.acc : C.txt2, cursor: 'pointer', fontSize: 12, fontWeight: p === page ? 700 : 400 }}>{p}</button>
-              ))}
-              <button onClick={() => setPage(p => Math.min(totalPages, p + 1))} disabled={page === totalPages} style={{ padding: '4px 10px', borderRadius: 6, border: `1px solid ${C.bdr}`, background: C.card, color: page === totalPages ? C.txt3 : C.txt2, cursor: page === totalPages ? 'not-allowed' : 'pointer', fontSize: 12 }}>→</button>
-            </div>
-          </div>
         </div>
       </div>
 
-      {/* Detail panel */}
-      {selected && (
-        <div style={{ width: 300, background: C.card, border: `1px solid ${C.bdr}`, borderRadius: 12, padding: 20, display: 'flex', flexDirection: 'column', gap: 16, overflowY: 'auto', flexShrink: 0, boxShadow: C.shadowMd }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-            <div style={{ fontSize: 14, fontWeight: 700, color: C.txt }}>Lead Details</div>
-            <button onClick={() => setSelected(null)} style={{ background: 'none', border: 'none', color: C.txt3, cursor: 'pointer' }}>
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
-            </button>
-          </div>
-          {/* Avatar */}
-          <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8 }}>
-            <div style={{ width: 56, height: 56, borderRadius: '50%', background: `linear-gradient(135deg, ${C.accG} 0%, ${C.bluD} 100%)`, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 20, fontWeight: 700, color: C.acc }}>
-              {selected.name.split(' ').map(n => n[0]).join('').slice(0, 2)}
-            </div>
-            <div style={{ fontSize: 15, fontWeight: 700, color: C.txt, textAlign: 'center' }}>{selected.name}</div>
-            <div style={{ fontSize: 12, color: C.txt3, textAlign: 'center' }}>{selected.company}</div>
-            <div style={{ display: 'flex', gap: 6 }}>
-              <span style={{ padding: '3px 8px', borderRadius: 6, fontSize: 11, fontWeight: 600, background: `${statusColor[selected.status]}18`, color: statusColor[selected.status] }}>{selected.status}</span>
-              <span style={{ padding: '3px 8px', borderRadius: 6, fontSize: 11, fontWeight: 600, background: `${qualityColor[selected.quality]}18`, color: qualityColor[selected.quality] }}>{selected.quality}</span>
-            </div>
+      {/* Main Leads Table & Detail View */}
+      <div style={{ display: 'grid', gridTemplateColumns: '1.6fr 1fr', gap: 18 }}>
+        {/* Leads Table */}
+        <div style={{ ...cardStyle, padding: 0, overflow: 'hidden' }}>
+          <div style={{ padding: '16px 20px', borderBottom: `1px solid ${C.bdr}`, background: C.cardH, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+            <span style={{ fontSize: 14, fontWeight: 700, color: C.txt }}>Captured Leads ({filteredLeads.length})</span>
+            <span style={{ fontSize: 11, color: C.txt3 }}>Auto-extracted from live call transcripts</span>
           </div>
 
-          {/* Score */}
-          <div style={{ background: C.cardH, borderRadius: 8, padding: 12 }}>
-            <div style={{ fontSize: 11, color: C.txt3, marginBottom: 6 }}>AI Lead Score</div>
-            <ScoreBar score={selected.score} />
-          </div>
-
-          {/* Contact info */}
-          {[
-            { label: 'Phone', value: selected.phone },
-            { label: 'Email', value: selected.email },
-            { label: 'Country', value: `${selected.country} · ${selected.language}` },
-            { label: 'Source', value: selected.source },
-            { label: 'Created', value: selected.createdAt },
-            { label: 'Last Contact', value: selected.lastContact },
-          ].map(row => (
-            <div key={row.label} style={{ display: 'flex', gap: 10, fontSize: 12 }}>
-              <span style={{ width: 80, color: C.txt3, flexShrink: 0 }}>{row.label}</span>
-              <span style={{ color: C.txt, wordBreak: 'break-all' }}>{row.value}</span>
-            </div>
-          ))}
-
-          {selected.notes && (
-            <div style={{ background: C.cardH, borderRadius: 8, padding: 12 }}>
-              <div style={{ fontSize: 11, color: C.txt3, marginBottom: 4 }}>Notes</div>
-              <div style={{ fontSize: 12, color: C.txt2, lineHeight: 1.5 }}>{selected.notes}</div>
-            </div>
-          )}
-
-          {/* Actions */}
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-            <button style={{ padding: '9px 16px', borderRadius: 8, border: 'none', background: C.acc, color: accentTxt, fontSize: 12, fontWeight: 600, cursor: 'pointer' }}>Initiate AI Call</button>
-            <button style={{ padding: '9px 16px', borderRadius: 8, border: `1px solid ${C.bdr}`, background: 'transparent', color: C.txt2, fontSize: 12, cursor: 'pointer' }}>Send WhatsApp</button>
-            <button style={{ padding: '9px 16px', borderRadius: 8, border: `1px solid ${C.bdr}`, background: 'transparent', color: C.txt2, fontSize: 12, cursor: 'pointer' }}>Book Meeting</button>
+          <div style={{ overflowX: 'auto' }}>
+            <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: 13 }}>
+              <thead>
+                <tr style={{ background: C.card, borderBottom: `1px solid ${C.bdr}`, color: C.txt3, fontSize: 11, fontWeight: 600 }}>
+                  <th style={{ padding: '12px 16px' }}>Lead Profile</th>
+                  <th style={{ padding: '12px 16px' }}>Company</th>
+                  <th style={{ padding: '12px 16px' }}>Quality</th>
+                  <th style={{ padding: '12px 16px' }}>Language</th>
+                  <th style={{ padding: '12px 16px' }}>Captured</th>
+                </tr>
+              </thead>
+              <tbody>
+                {filteredLeads.map(lead => {
+                  const isSelected = selectedLead?.id === lead.id
+                  return (
+                    <tr
+                      key={lead.id}
+                      onClick={() => setSelectedLead(lead)}
+                      style={{
+                        borderBottom: `1px solid ${C.bdr}`, cursor: 'pointer',
+                        background: isSelected ? (theme === 'light' ? 'rgba(0,168,122,0.06)' : C.cardH) : 'transparent',
+                        transition: 'background 0.15s',
+                      }}
+                    >
+                      <td style={{ padding: '12px 16px' }}>
+                        <div style={{ fontWeight: 600, color: C.txt }}>{lead.name}</div>
+                        <div style={{ fontSize: 11, color: C.txt3 }}>{lead.phone}</div>
+                      </td>
+                      <td style={{ padding: '12px 16px', color: C.txt2 }}>{lead.company}</td>
+                      <td style={{ padding: '12px 16px' }}>
+                        <span style={{
+                          fontSize: 10, fontWeight: 700, padding: '3px 8px', borderRadius: 10,
+                          background: lead.quality === 'Hot' ? 'rgba(239,68,68,0.15)' : lead.quality === 'Warm' ? `${C.org}20` : `${C.blu}20`,
+                          color: lead.quality === 'Hot' ? C.red : lead.quality === 'Warm' ? C.org : C.blu,
+                        }}>
+                          {lead.quality === 'Hot' ? '🔥 Hot' : lead.quality === 'Warm' ? '⚡ Warm' : '❄️ Cold'} ({lead.score})
+                        </span>
+                      </td>
+                      <td style={{ padding: '12px 16px', color: C.txt2, fontSize: 12 }}>{lead.language}</td>
+                      <td style={{ padding: '12px 16px', color: C.txt3, fontSize: 11 }}>{lead.createdAt}</td>
+                    </tr>
+                  )
+                })}
+              </tbody>
+            </table>
           </div>
         </div>
-      )}
+
+        {/* Lead Detail Panel */}
+        {selectedLead && (
+          <div style={{ ...cardStyle, padding: '20px 24px', display: 'flex', flexDirection: 'column', gap: 16 }}>
+            <div style={{ borderBottom: `1px solid ${C.bdr}`, paddingBottom: 14 }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 }}>
+                <span style={{ fontSize: 11, fontWeight: 700, color: C.acc, textTransform: 'uppercase' }}>{selectedLead.uid}</span>
+                <span style={{
+                  fontSize: 11, fontWeight: 700, padding: '3px 10px', borderRadius: 10,
+                  background: selectedLead.quality === 'Hot' ? 'rgba(239,68,68,0.15)' : `${C.org}20`,
+                  color: selectedLead.quality === 'Hot' ? C.red : C.org,
+                }}>
+                  {selectedLead.quality} Quality · Score {selectedLead.score}/100
+                </span>
+              </div>
+              <h3 style={{ fontSize: 20, fontWeight: 700, color: C.txt, margin: 0 }}>{selectedLead.name}</h3>
+              <p style={{ fontSize: 13, color: C.txt2, margin: '2px 0 0 0' }}>{selectedLead.company} · {selectedLead.country}</p>
+            </div>
+
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 10, fontSize: 13 }}>
+              <div style={{ display: 'flex', justify: 'space-between' }}>
+                <span style={{ color: C.txt3 }}>Phone Number:</span>
+                <span style={{ fontWeight: 600, color: C.txt }}>{selectedLead.phone}</span>
+              </div>
+              <div style={{ display: 'flex', justify: 'space-between' }}>
+                <span style={{ color: C.txt3 }}>Email Address:</span>
+                <span style={{ fontWeight: 600, color: C.txt }}>{selectedLead.email}</span>
+              </div>
+              <div style={{ display: 'flex', justify: 'space-between' }}>
+                <span style={{ color: C.txt3 }}>Spoken Language:</span>
+                <span style={{ fontWeight: 600, color: C.txt }}>{selectedLead.language}</span>
+              </div>
+              <div style={{ display: 'flex', justify: 'space-between' }}>
+                <span style={{ color: C.txt3 }}>Lead Status:</span>
+                <span style={{ fontWeight: 600, color: C.acc }}>{selectedLead.status}</span>
+              </div>
+            </div>
+
+            <div style={{ background: C.cardH, border: `1px solid ${C.bdr}`, borderRadius: 10, padding: 14 }}>
+              <span style={{ fontSize: 11, fontWeight: 700, color: C.txt3, textTransform: 'uppercase' }}>Extracted Transcript Notes</span>
+              <p style={{ fontSize: 13, color: C.txt, margin: '6px 0 0 0', lineHeight: 1.4 }}>{selectedLead.notes || 'No extra notes recorded.'}</p>
+            </div>
+          </div>
+        )}
+      </div>
+
+      {/* BOTTOM SECTION: Download Leads as Excel File with Date & Time Filter */}
+      <div style={{ ...cardStyle, padding: '20px 24px', display: 'flex', flexDirection: 'column', gap: 14 }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+          <div>
+            <h4 style={{ fontSize: 15, fontWeight: 700, color: C.txt, margin: 0 }}>Export Leads to Excel / CSV</h4>
+            <p style={{ fontSize: 12, color: C.txt3, margin: '2px 0 0 0' }}>Download captured call leads filtered by date, time, and lead quality score</p>
+          </div>
+          {downloadSuccess && (
+            <span style={{ fontSize: 12, color: C.acc, fontWeight: 600, background: `${C.acc}18`, padding: '4px 12px', borderRadius: 20 }}>
+              ✓ Excel / CSV file downloaded!
+            </span>
+          )}
+        </div>
+
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr) auto', gap: 12, alignItems: 'end' }}>
+          <div>
+            <label style={{ fontSize: 11, fontWeight: 600, color: C.txt3, display: 'block', marginBottom: 4 }}>Start Date</label>
+            <input
+              type="date"
+              value={startDate}
+              onChange={e => setStartDate(e.target.value)}
+              style={{ width: '100%', padding: '8px 12px', borderRadius: 8, border: `1px solid ${C.bdr}`, background: C.card, color: C.txt, fontSize: 12, outline: 'none' }}
+            />
+          </div>
+
+          <div>
+            <label style={{ fontSize: 11, fontWeight: 600, color: C.txt3, display: 'block', marginBottom: 4 }}>End Date</label>
+            <input
+              type="date"
+              value={endDate}
+              onChange={e => setEndDate(e.target.value)}
+              style={{ width: '100%', padding: '8px 12px', borderRadius: 8, border: `1px solid ${C.bdr}`, background: C.card, color: C.txt, fontSize: 12, outline: 'none' }}
+            />
+          </div>
+
+          <div>
+            <label style={{ fontSize: 11, fontWeight: 600, color: C.txt3, display: 'block', marginBottom: 4 }}>Lead Quality Filter</label>
+            <select
+              value={downloadQuality}
+              onChange={e => setDownloadQuality(e.target.value)}
+              style={{ width: '100%', padding: '8px 12px', borderRadius: 8, border: `1px solid ${C.bdr}`, background: C.card, color: C.txt, fontSize: 12, outline: 'none' }}
+            >
+              <option value="all">All Lead Qualities</option>
+              <option value="hot">🔥 Hot Leads Only</option>
+              <option value="warm">⚡ Warm Leads Only</option>
+              <option value="cold">❄️ Cold Leads Only</option>
+            </select>
+          </div>
+
+          <button
+            onClick={handleDownloadExcel}
+            style={{
+              padding: '9px 20px', borderRadius: 9, border: 'none',
+              background: C.acc, color: 'white', fontWeight: 600, fontSize: 13,
+              cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 6,
+              boxShadow: '0 2px 8px rgba(0,168,122,0.25)', transition: 'all 0.15s',
+            }}
+          >
+            📊 Download Excel (.csv)
+          </button>
+        </div>
+      </div>
     </div>
   )
 }
