@@ -9,6 +9,7 @@ export default function CallWidget({ onOpenTestAgent }: CallWidgetProps) {
 
   return (
     <div
+      className="call-widget"
       style={{
         position: 'fixed',
         bottom: '24px',
@@ -17,6 +18,7 @@ export default function CallWidget({ onOpenTestAgent }: CallWidgetProps) {
       }}
     >
       <button
+        aria-label="Open voice agent test console"
         onClick={onOpenTestAgent}
         style={{
           display: 'flex',
@@ -50,7 +52,7 @@ export default function CallWidget({ onOpenTestAgent }: CallWidgetProps) {
         }}>
           🎙️
         </div>
-        <span>Test Voice Agent</span>
+        <span className="call-widget-label">Test Voice Agent</span>
       </button>
     </div>
   )

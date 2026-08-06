@@ -20,7 +20,7 @@ export default function Header({ panel }: Props) {
   const isDark = theme === 'dark'
 
   return (
-    <header style={{
+    <header className="dashboard-header" style={{
       background: C.sidebar,
       borderBottom: `1px solid ${C.bdr}`,
       padding: '0 24px', height: 60,
@@ -29,14 +29,14 @@ export default function Header({ panel }: Props) {
       flexShrink: 0,
       boxShadow: isDark ? 'none' : '0 1px 0 0 #e4eaf4',
     }}>
-      <div>
+      <div className="dashboard-header-copy">
         <h1 style={{ fontSize: 15, fontWeight: 700, color: C.txt, margin: 0, letterSpacing: '-0.2px', fontFamily: "'Plus Jakarta Sans', sans-serif" }}>{title}</h1>
         <p style={{ fontSize: 11, color: C.txt3, margin: 0, marginTop: 1 }}>{subtitle}</p>
       </div>
 
-      <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+      <div className="dashboard-header-actions" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
         {/* AI Live badge */}
-        <div style={{
+        <div className="dashboard-live-badge" style={{
           display: 'flex', alignItems: 'center', gap: 5,
           padding: '5px 11px',
           background: isDark ? 'rgba(0,229,160,0.08)' : 'rgba(0,168,122,0.08)',
@@ -50,7 +50,7 @@ export default function Header({ panel }: Props) {
         </div>
 
         {/* Latency */}
-        <div style={{ padding: '5px 10px', background: C.card, border: `1px solid ${C.bdr}`, borderRadius: 20, fontSize: 11, color: C.txt2, boxShadow: C.shadow }}>
+        <div className="dashboard-latency" style={{ padding: '5px 10px', background: C.card, border: `1px solid ${C.bdr}`, borderRadius: 20, fontSize: 11, color: C.txt2, boxShadow: C.shadow }}>
           ⚡ 180ms
         </div>
 
@@ -59,6 +59,7 @@ export default function Header({ panel }: Props) {
           onClick={toggle}
           aria-label={`Switch to ${isDark ? 'light' : 'dark'} mode`}
           title={`Switch to ${isDark ? 'light' : 'dark'} mode`}
+          className="dashboard-theme-toggle"
           style={{
             width: 36, height: 36, borderRadius: 8,
             background: C.card, border: `1px solid ${C.bdr}`,
@@ -81,7 +82,7 @@ export default function Header({ panel }: Props) {
         </button>
 
         {/* Avatar */}
-        <div style={{ width: 34, height: 34, borderRadius: '50%', background: 'linear-gradient(135deg, #00a87a 0%, #3b82f6 100%)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 12, fontWeight: 700, color: 'white', cursor: 'pointer', flexShrink: 0 }}>
+        <div className="dashboard-avatar" style={{ width: 34, height: 34, borderRadius: '50%', background: 'linear-gradient(135deg, #00a87a 0%, #3b82f6 100%)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 12, fontWeight: 700, color: 'white', cursor: 'pointer', flexShrink: 0 }}>
           AQ
         </div>
       </div>

@@ -160,9 +160,9 @@ export default function TestAgentPanel() {
   }
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
+    <div className="dashboard-panel test-agent-panel" style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
       {/* Header Bar */}
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+      <div className="panel-heading" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
         <div>
           <h2 style={{ fontSize: 18, fontWeight: 700, color: C.txt, margin: 0, letterSpacing: '-0.3px' }}>Voice Agent Test Studio</h2>
           <p style={{ fontSize: 12, color: C.txt3, margin: '2px 0 0 0' }}>Interactive test console for <strong>Aqion Voice Agent</strong></p>
@@ -177,10 +177,10 @@ export default function TestAgentPanel() {
       </div>
 
       {/* 3-Panel Studio Grid Layout */}
-      <div style={{ display: 'grid', gridTemplateColumns: '320px 370px 1fr', gap: 20, alignItems: 'start' }}>
+      <div className="test-agent-grid" style={{ display: 'grid', gridTemplateColumns: '320px 370px 1fr', gap: 20, alignItems: 'start' }}>
         
         {/* PANEL 1: VOICE AGENT CONFIGURATION */}
-        <div style={{ ...cardStyle, padding: '20px', display: 'flex', flexDirection: 'column', gap: 16 }}>
+        <div className="agent-profile-card" style={{ ...cardStyle, padding: '20px', display: 'flex', flexDirection: 'column', gap: 16 }}>
           <div style={{ borderBottom: `1px solid ${C.bdr}`, paddingBottom: 12 }}>
             <div style={{ fontSize: 10, fontWeight: 700, color: C.acc, letterSpacing: '0.6px', textTransform: 'uppercase' }}>VOICE AGENT PROFILE</div>
             <h3 style={{ fontSize: 17, fontWeight: 800, color: C.txt, margin: '2px 0 0 0' }}>Aqion Voice Agent</h3>
@@ -234,7 +234,7 @@ export default function TestAgentPanel() {
         </div>
 
         {/* PANEL 2: MOBILE MOCKUP CONSOLE */}
-        <div style={{
+        <div className="agent-phone" style={{
           width: 370,
           background: '#0b0e14',
           borderRadius: 40,
@@ -414,7 +414,7 @@ export default function TestAgentPanel() {
         </div>
 
         {/* PANEL 3: REAL-TIME TRANSCRIPT & PIPELINE LOGS */}
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+        <div className="agent-transcript-column" style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
           {/* Live Transcript Monitor */}
           <div style={{ ...cardStyle, padding: '20px 24px', minHeight: 400, display: 'flex', flexDirection: 'column', gap: 14 }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: `1px solid ${C.bdr}`, paddingBottom: 12 }}>

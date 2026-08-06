@@ -20,7 +20,7 @@ export default function App() {
 
   return (
     <ThemeContext.Provider value={{ theme, colors, toggle: () => setTheme(t => t === 'dark' ? 'light' : 'dark') }}>
-      <div style={{
+      <div className="dashboard-shell" style={{
         display: 'flex', height: '100vh',
         background: colors.bg, overflow: 'hidden',
         fontFamily: "'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif",
@@ -32,9 +32,9 @@ export default function App() {
           collapsed={sidebarCollapsed}
           onToggle={() => setSidebarCollapsed(p => !p)}
         />
-        <div style={{ flex: 1, display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
+        <div className="dashboard-content" style={{ flex: 1, display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
           <Header panel={panel} />
-          <main style={{ flex: 1, overflow: 'auto', padding: '24px' }}>
+          <main className="dashboard-main" style={{ flex: 1, overflow: 'auto', padding: '24px' }}>
             {panel === 'overview'   && <Overview />}
             {panel === 'calls'      && <CallsPanel />}
             {panel === 'leads'      && <LeadsPanel />}

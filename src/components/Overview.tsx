@@ -34,14 +34,14 @@ export default function Overview() {
   }
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
+    <div className="dashboard-panel overview-panel" style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
       {/* Header bar & Period Filter */}
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+      <div className="panel-heading overview-heading" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
         <div>
           <h2 style={{ fontSize: 18, fontWeight: 700, color: C.txt, margin: 0, letterSpacing: '-0.3px' }}>Voice Call Overview</h2>
           <p style={{ fontSize: 12, color: C.txt3, margin: '3px 0 0 0' }}>Real-time voice AI performance metrics for UAE & Gulf operations</p>
         </div>
-        <div style={{ display: 'flex', gap: 4, background: C.card, border: `1px solid ${C.bdr}`, borderRadius: 10, padding: 3, boxShadow: C.shadow }}>
+        <div className="period-filter" style={{ display: 'flex', gap: 4, background: C.card, border: `1px solid ${C.bdr}`, borderRadius: 10, padding: 3, boxShadow: C.shadow }}>
           {periods.map(p => (
             <button
               key={p}
@@ -61,7 +61,7 @@ export default function Overview() {
       </div>
 
       {/* TOP 3 METRICS CARDS ONLY */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 16 }}>
+      <div className="metric-grid" style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 16 }}>
         {/* Metric 1: Total AI Calls */}
         <div style={{ ...cardStyle, padding: '22px 24px', display: 'flex', flexDirection: 'column', gap: 12 }}>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
@@ -121,15 +121,15 @@ export default function Overview() {
       </div>
 
       {/* MINIMAL VOICE ANALYTICS CHARTS */}
-      <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr', gap: 16 }}>
+      <div className="analytics-grid" style={{ display: 'grid', gridTemplateColumns: '2fr 1fr', gap: 16 }}>
         {/* Minimal Call Volume Chart */}
-        <div style={{ ...cardStyle, padding: '20px 24px' }}>
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 20 }}>
+        <div className="analytics-card" style={{ ...cardStyle, padding: '20px 24px' }}>
+          <div className="analytics-heading" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 20 }}>
             <div>
               <div style={{ fontSize: 15, fontWeight: 600, color: C.txt }}>Voice Call Analytics</div>
               <div style={{ fontSize: 12, color: C.txt3, marginTop: 2 }}>Daily call volume, captured leads, and booked meetings</div>
             </div>
-            <div style={{ display: 'flex', gap: 16, fontSize: 12 }}>
+            <div className="chart-legend" style={{ display: 'flex', gap: 16, fontSize: 12 }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 6, color: C.txt2 }}>
                 <div style={{ width: 8, height: 8, borderRadius: 2, background: C.acc }} />Calls
               </div>
@@ -195,8 +195,8 @@ export default function Overview() {
       </div>
 
       {/* Voice Personas Card */}
-      <div style={{ ...cardStyle, padding: '20px 24px' }}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
+      <div className="personas-card" style={{ ...cardStyle, padding: '20px 24px' }}>
+        <div className="personas-heading" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
           <div>
             <div style={{ fontSize: 15, fontWeight: 600, color: C.txt }}>Active Voice AI Personas</div>
             <div style={{ fontSize: 12, color: C.txt3, marginTop: 2 }}>Deploys bilingual speech models for client call handling</div>
@@ -206,7 +206,7 @@ export default function Overview() {
           </div>
         </div>
 
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 14 }}>
+        <div className="personas-grid" style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 14 }}>
           {[
             { name: 'Tariq', role: 'Executive Assistant', lang: 'Bilingual Gulf Arabic / English 🇦🇪', calls: '1,420 calls', badge: 'Primary' },
             { name: 'James', role: 'Real Estate Advisor', lang: 'British English 🇬🇧', calls: '890 calls', badge: 'Active' },
