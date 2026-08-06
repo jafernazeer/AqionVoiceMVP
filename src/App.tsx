@@ -10,6 +10,7 @@ import MeetingsPanel from './components/MeetingsPanel'
 import EmailUpdatesPanel from './components/EmailUpdatesPanel'
 import TestAgentPanel from './components/TestAgentPanel'
 import CallWidget from './components/CallWidget'
+import { AppDataProvider } from './store/AppData'
 
 export default function App() {
   const [panel, setPanel] = useState<Panel>('overview')
@@ -20,6 +21,7 @@ export default function App() {
 
   return (
     <ThemeContext.Provider value={{ theme, colors, toggle: () => setTheme(t => t === 'dark' ? 'light' : 'dark') }}>
+    <AppDataProvider>
       <div className="dashboard-shell" style={{
         display: 'flex', height: '100vh',
         background: colors.bg, overflow: 'hidden',
@@ -47,6 +49,7 @@ export default function App() {
       
       {/* Floating Call Widget — opens Test Voice Agent tab on click */}
       <CallWidget onOpenTestAgent={() => setPanel('test_agent')} />
+    </AppDataProvider>
     </ThemeContext.Provider>
   )
 }

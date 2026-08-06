@@ -1,12 +1,17 @@
-import { useState } from 'react'
-import { callLogs } from '../data/mock'
+import { useState, useEffect } from 'react'
+import { useAppData } from '../store/AppData'
 import { useColors, useTheme } from '../theme'
 import type { CallLog } from '../types'
 
 export default function CallsPanel() {
   const C = useColors()
   const { theme } = useTheme()
+  const { callLogs } = useAppData()
   const [selectedCall, setSelectedCall] = useState<CallLog>(callLogs[0])
+
+  useEffect(() => {
+    setSelectedCall(prev => (callLogs.some(l => l.id === prev.id) ? prev : callLogs[0]))
+  }, [callLogs])
   const [search, setSearch] = useState('')
   const [filterResult, setFilterResult] = useState<string>('all')
 

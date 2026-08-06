@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef } from 'react'
 import VoiceCallClient from '@vapi-ai/web'
 import { useColors, useTheme } from '../theme'
+import { useAppData } from '../store/AppData'
 
 const VOICE_PUBLIC_KEY = '6dbefa7a-7a06-416f-a207-4702d564c97f'
 const VOICE_ASSISTANT_ID = 'e2eaf5e0-2335-475d-b915-a2261fa0d197'
@@ -14,6 +15,7 @@ interface ScriptTurn {
 export default function TestAgentPanel() {
   const C = useColors()
   const { theme } = useTheme()
+  const { addTestCallResult } = useAppData()
 
   const [isCalling, setIsCalling] = useState(false)
   const [connecting, setConnecting] = useState(false)
@@ -25,6 +27,18 @@ export default function TestAgentPanel() {
   const [transcript, setTranscript] = useState<ScriptTurn[]>([])
 
   const voiceClientRef = useRef<VoiceCallClient | null>(null)
+  const transcriptRef = useRef<ScriptTurn[]>([])
+  const secondsRef = useRef(0)
+  const submittedRef = useRef(false)
+
+  useEffect(() => { transcriptRef.current = transcript }, [transcript])
+  useEffect(() => { secondsRef.current = seconds }, [seconds])
+
+  const submitTestCallResult = () => {
+    if (submittedRef.current || transcriptRef.current.length === 0) return
+    submittedRef.current = true
+    addTestCallResult(transcriptRef.current, secondsRef.current)
+  }
 
   useEffect(() => {
     try {
@@ -32,6 +46,7 @@ export default function TestAgentPanel() {
       voiceClientRef.current = voiceClient
 
       voiceClient.on('call-start', () => {
+        submittedRef.current = false
         setIsCalling(true)
         setConnecting(false)
         setCallStatus('Call connected with Aqion Voice Agent')
@@ -44,6 +59,7 @@ export default function TestAgentPanel() {
         setIsSpeechActive(false)
         setVolumeLevel(0)
         setCallStatus('Call ended - Ready to connect')
+        submitTestCallResult()
       })
 
       voiceClient.on('speech-start', () => {
@@ -128,7 +144,9 @@ export default function TestAgentPanel() {
       setIsSpeechActive(false)
       setVolumeLevel(0)
       setCallStatus('Call ended - Ready to connect')
+      submitTestCallResult()
     } else {
+      submittedRef.current = false
       setConnecting(true)
       setTranscript([])
       setCallStatus('Connecting to Aqion Voice Agent...')

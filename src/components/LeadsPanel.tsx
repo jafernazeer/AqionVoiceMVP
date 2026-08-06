@@ -1,15 +1,15 @@
 import { useState } from 'react'
-import { leads as mockLeads } from '../data/mock'
+import { useAppData } from '../store/AppData'
 import { useColors, useTheme } from '../theme'
 import type { Lead } from '../types'
 
 export default function LeadsPanel() {
   const C = useColors()
   const { theme } = useTheme()
-  const [leadsList, setLeadsList] = useState<Lead[]>(mockLeads)
+  const { leads: leadsList } = useAppData()
   const [search, setSearch] = useState('')
   const [qualityFilter, setQualityFilter] = useState('all')
-  const [selectedLead, setSelectedLead] = useState<Lead | null>(mockLeads[0])
+  const [selectedLead, setSelectedLead] = useState<Lead | null>(leadsList[0] ?? null)
 
   // Date & Time Filter state for Excel Download
   const [startDate, setStartDate] = useState('2026-03-01')

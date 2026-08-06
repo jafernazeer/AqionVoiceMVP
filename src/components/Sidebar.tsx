@@ -1,5 +1,6 @@
 import type { Panel } from '../types'
 import { useColors, useTheme } from '../theme'
+import { useAppData } from '../store/AppData'
 import { AqionVoxLogo } from '../assets/AqionVoxLogo'
 
 interface NavItem { id: Panel; label: string; mobileLabel: string; icon: JSX.Element; badge?: number }
@@ -16,21 +17,21 @@ const navItems: NavItem[] = [
     label: 'Call Transcripts',
     mobileLabel: 'Calls',
     icon: <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07A19.5 19.5 0 0 1 4.13 11.9a19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 3.07 1h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 8.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>,
-    badge: 4,
+    badge: 3,
   },
   {
     id: 'leads',
     label: 'Leads',
     mobileLabel: 'Leads',
     icon: <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>,
-    badge: 10,
+    badge: 3,
   },
   {
     id: 'meetings',
     label: 'Bookings',
     mobileLabel: 'Bookings',
     icon: <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>,
-    badge: 4,
+    badge: 3,
   },
   {
     id: 'emails',
@@ -56,6 +57,8 @@ interface Props {
 export default function Sidebar({ active, onSelect, collapsed, onToggle }: Props) {
   const C = useColors()
   const { theme } = useTheme()
+  const { leads, callLogs } = useAppData()
+  const liveBadges: Partial<Record<Panel, number>> = { calls: callLogs.length, leads: leads.length }
 
   const menuIcon = (
     <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
@@ -109,6 +112,7 @@ export default function Sidebar({ active, onSelect, collapsed, onToggle }: Props
         )}
         {navItems.map(item => {
           const isActive = active === item.id
+          const badge = liveBadges[item.id] ?? item.badge
           return (
             <button
               className={`dashboard-nav-item${isActive ? ' is-active' : ''}`}
@@ -136,7 +140,7 @@ export default function Sidebar({ active, onSelect, collapsed, onToggle }: Props
             >
               <span className="dashboard-nav-icon" style={{ flexShrink: 0, color: isActive ? C.acc : C.txt3, display: 'flex' }}>{item.icon}</span>
               {!collapsed && <span className="dashboard-nav-label" data-mobile-label={item.mobileLabel} style={{ letterSpacing: 0, whiteSpace: 'nowrap' }}>{item.label}</span>}
-              {!collapsed && item.badge && (
+              {!collapsed && !!badge && (
                 <span className="dashboard-nav-badge" style={{
                   marginLeft: 'auto',
                   background: isActive ? C.acc : `${C.acc}22`,
@@ -144,10 +148,10 @@ export default function Sidebar({ active, onSelect, collapsed, onToggle }: Props
                   fontSize: 10, fontWeight: 700,
                   padding: '1px 6px', borderRadius: 10, minWidth: 18, textAlign: 'center',
                 }}>
-                  {item.badge}
+                  {badge}
                 </span>
               )}
-              {collapsed && item.badge && (
+              {collapsed && !!badge && (
                 <span style={{ position: 'absolute', top: 7, right: 7, width: 7, height: 7, borderRadius: '50%', background: C.acc }} />
               )}
             </button>
